@@ -278,6 +278,246 @@
       margin-bottom: 14px;
     }
     .cfg-panel.open { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  
+    /* Replay System Event Log & Elevator Shaft Animation */
+    .replay-card {
+      margin-bottom: 14px;
+    }
+    .replay-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+    }
+    .replay-controls input[type="date"] {
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-size: 12px;
+    }
+    .replay-controls input[type="range"] {
+      flex: 1 1 180px;
+      min-width: 140px;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+    .replay-badge-step {
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--teal);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 4px 8px;
+      white-space: nowrap;
+    }
+    .replay-grid {
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 14px;
+      align-items: stretch;
+    }
+    @media (max-width: 900px) {
+      .replay-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+    .shaft-stage {
+      background: linear-gradient(180deg, #161724 0%, #12121a 100%);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 290px;
+    }
+    .shaft-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      color: var(--muted);
+      margin-bottom: 10px;
+    }
+    .shaft-well {
+      position: relative;
+      height: 225px;
+      background: #0d0e14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      display: flex;
+      align-items: stretch;
+    }
+    .shaft-floors {
+      width: 54px;
+      border-right: 1px dashed var(--border);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 8px 6px;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      color: var(--muted);
+      background: rgba(28, 28, 41, 0.55);
+      z-index: 2;
+    }
+    .shaft-floor-tick {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      line-height: 1;
+    }
+    .shaft-floor-tick.active-tick {
+      color: var(--teal);
+      font-weight: 700;
+    }
+    .shaft-track {
+      position: relative;
+      flex: 1;
+      background-image: linear-gradient(to right, rgba(122, 162, 247, 0.08) 1px, transparent 1px),
+                        linear-gradient(to right, transparent calc(100% - 1px), rgba(122, 162, 247, 0.08) 100%);
+    }
+    .shaft-cable {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      width: 2px;
+      height: 100%;
+      transform: translateX(-50%);
+      background: rgba(154, 160, 184, 0.25);
+    }
+    .elevator-car {
+      position: absolute;
+      left: 50%;
+      top: 12px;
+      width: 118px;
+      height: 62px;
+      transform: translate(-50%, 0);
+      background: linear-gradient(180deg, #2b2d42 0%, #1f2030 100%);
+      border: 2px solid var(--accent);
+      border-radius: 7px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: top 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 7px;
+      z-index: 3;
+    }
+    .elevator-car.fault-car {
+      border-color: var(--red);
+      box-shadow: 0 0 16px rgba(247, 118, 142, 0.35);
+    }
+    .car-top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-family: Consolas, monospace;
+      font-size: 10px;
+      color: var(--teal);
+      font-weight: 700;
+    }
+    .car-dir-arrow {
+      color: var(--yellow);
+      font-size: 11px;
+    }
+    .car-door-bay {
+      position: relative;
+      flex: 1;
+      margin-top: 4px;
+      background: #10111a;
+      border: 1px solid rgba(122, 162, 247, 0.35);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+    .car-door-leaf {
+      width: 50%;
+      height: 100%;
+      background: linear-gradient(90deg, #4b5272 0%, #636c94 100%);
+      border-right: 1px solid #222638;
+      transition: width 0.45s ease;
+    }
+    .car-door-leaf.right {
+      border-right: none;
+      border-left: 1px solid #222638;
+    }
+    .car-door-bay.door-open .car-door-leaf {
+      width: 8%;
+    }
+    .car-door-bay.door-moving .car-door-leaf {
+      width: 28%;
+    }
+    .replay-telemetry-panel {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .replay-var-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 640px) {
+      .replay-var-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .replay-var-box {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 10px;
+    }
+    .replay-var-lbl {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .replay-var-val {
+      font-family: Consolas, monospace;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .replay-event-banner {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-left: 4px solid var(--teal);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+    }
+    .replay-event-banner.is-fault {
+      border-left-color: var(--red);
+      background: rgba(247, 118, 142, 0.08);
+    }
+    .replay-event-banner.is-recovery {
+      border-left-color: var(--green);
+      background: rgba(158, 206, 106, 0.08);
+    }
+    .replay-hint {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
   </style>
 </head>
 <body>
@@ -320,8 +560,7 @@
     </div>
 
     <div class="cfg-panel" id="cfg-panel">
-      <label class="muted">Sheet Webhook URL: <input id="cfg-webhook" type="text" placeholder="https://script.google.com/macros/s/.../exec" size="42" /></label>
-      <button id="btn-save-cfg">Simpan Webhook</button>
+      <span class="muted">Sheet Webhook URL (Terkunci): <code>https://script.google.com/macros/s/AKfycbwUpzVkohaPsa3S4MUvjiCyNvp0z_UT443xOmEQMhlIRaV0D5b91GhjWPf6HGo5ZUBA_A/exec</code></span>
     </div>
 
     <div class="grid-3">
@@ -393,7 +632,7 @@
 
     <div class="card" style="margin-bottom:14px;">
       <div class="card-title">
-        <span>6. Grafik Tren Historis (Lantai, Kecepatan &amp; Tegangan Baterai)</span>
+        <span>4. Grafik Tren Historis (Lantai, Kecepatan &amp; Tegangan Baterai)</span>
         <span class="muted" id="chart-info">Menunggu sampel data...</span>
       </div>
       <div style="position:relative;height:220px;width:100%;">
@@ -401,11 +640,105 @@
       </div>
     </div>
 
+    <!-- 7. REPLAY SYSTEM EVENT LOG & ANIMASI LIFT -->
+    <div class="card replay-card" id="replay-section">
+      <div class="card-title">
+        <span>5. Replay System Event Log &amp; Simulasi Animasi Lift</span>
+        <span class="replay-badge-step" id="replay-step-label">Step 0 / 0</span>
+      </div>
+
+      <div class="replay-controls">
+        <label class="muted" style="display:inline-flex;align-items:center;gap:6px;">
+          <span>Mulai Tanggal:</span>
+          <input id="replay-start-date" type="date" title="Pilih mulai dari tanggal berapa" />
+        </label>
+        <button class="secondary" id="btn-replay-clear-date" type="button" title="Tampilkan semua tanggal">Semua Tgl</button>
+        <button id="btn-replay-play" type="button">▶ Play Replay</button>
+        <button class="secondary" id="btn-replay-step-prev" type="button">⏮ Mundur</button>
+        <button class="secondary" id="btn-replay-step-next" type="button">⏭ Maju</button>
+        <button class="secondary" id="btn-replay-reset" type="button">↺ Reset</button>
+        <input id="replay-scrubber" type="range" min="0" max="0" value="0" aria-label="Timeline Replay Event Log" />
+        <select id="replay-speed" title="Kecepatan Replay">
+          <option value="1600">0.5x (Lambat)</option>
+          <option value="950" selected>1.0x (Normal)</option>
+          <option value="450">2.0x (Cepat)</option>
+        </select>
+      </div>
+
+      <div class="replay-grid">
+        <div class="shaft-stage">
+          <div class="shaft-header">
+            <span>SHAFT &amp; PINTU</span>
+            <span id="replay-door-badge" class="pill-ok">PINTU: CLOSED</span>
+          </div>
+          <div class="shaft-well">
+            <div class="shaft-floors" id="replay-shaft-floors"></div>
+            <div class="shaft-track">
+              <div class="shaft-cable"></div>
+              <div class="elevator-car" id="replay-car">
+                <div class="car-top-bar">
+                  <span id="replay-car-floor">LT --</span>
+                  <span class="car-dir-arrow" id="replay-car-dir">•</span>
+                </div>
+                <div class="car-door-bay" id="replay-door-bay">
+                  <div class="car-door-leaf left"></div>
+                  <div class="car-door-leaf right"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="shaft-header" style="margin-top:8px;margin-bottom:0;">
+            <span id="replay-ts-label">Waktu: -</span>
+            <span id="replay-cat-label" class="muted">-</span>
+          </div>
+        </div>
+
+        <div class="replay-telemetry-panel">
+          <div class="replay-var-grid">
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Posisi Lantai</div>
+              <div class="replay-var-val" id="rep-floor">--</div>
+            </div>
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Arah &amp; Gerak</div>
+              <div class="replay-var-val" id="rep-motion">Idle / Stopped</div>
+            </div>
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Status Pintu</div>
+              <div class="replay-var-val" id="rep-door">Closed</div>
+            </div>
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Mode Lift</div>
+              <div class="replay-var-val" id="rep-mode">-</div>
+            </div>
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Kecepatan &amp; Pos</div>
+              <div class="replay-var-val" id="rep-spd-pos">0.000 m/s | 0.00 m</div>
+            </div>
+            <div class="replay-var-box">
+              <div class="replay-var-lbl">Fault / Subcode</div>
+              <div class="replay-var-val" id="rep-fault">NO FAULT (0)</div>
+            </div>
+          </div>
+
+          <div class="replay-event-banner" id="replay-event-banner">
+            <div style="font-weight:700;" id="rep-transition">Siap memutar ulang System Event Log</div>
+            <div class="muted" id="rep-details" style="margin-top:4px;">Klik Play Replay atau pilih baris event pada tabel System Event Log untuk mensimulasikan pergerakan naik/turun dan buka/tutup pintu lift.</div>
+          </div>
+
+          <div class="replay-hint" id="replay-source-hint">
+            Tip: Anda juga dapat mengklik langsung baris mana saja di tabel <strong>7. System Event Log</strong> untuk melompat ke langkah tersebut.
+          </div>
+        </div>
+      </div>
+    </div>
+
+
     <div class="grid-2">
       <!-- 4. FAULT HISTORY 10 SLOT -->
       <div class="card">
         <div class="card-title">
-          <span>4. Riwayat Fault Mainboard (0xE000)</span>
+          <span>6. Riwayat Fault Mainboard (0xE000)</span>
           <span class="muted" id="hist-ts">-</span>
         </div>
         <div class="table-wrap">
@@ -428,7 +761,7 @@
       <!-- 5. SYSTEM EVENT LOG -->
       <div class="card">
         <div class="card-title">
-          <span>5. System Event Log (Google Sheets)</span>
+          <span>7. System Event Log (Google Sheets)</span>
           <button class="secondary" id="btn-refresh-ev" style="padding:3px 8px;font-size:11px;">Muat Ulang</button>
         </div>
         <div class="table-wrap">
@@ -462,7 +795,7 @@
     const MQTT_WSS_USER = "rangga1115";
     const MQTT_WSS_PASS = "lembah34";
 
-    const DEFAULT_SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwUpzVkohaPsa3S4MUvjiCyNvp0z_UT443xOmEQMhlIRaV0D5b91GhjWPf6HGo5ZUBA_A/exec";
+    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwUpzVkohaPsa3S4MUvjiCyNvp0z_UT443xOmEQMhlIRaV0D5b91GhjWPf6HGo5ZUBA_A/exec";
     const ONLINE_TIMEOUT_MS = 15000;
 
     const DOOR_MAP = { 0: "Unknown", 1: "Opening", 2: "Opened", 3: "Closing", 4: "Closed" };
@@ -504,15 +837,7 @@
     }
 
     function getSheetWebhookUrl() {
-      const inputEl = document.getElementById("cfg-webhook");
-      const fromInput = inputEl ? inputEl.value.trim() : "";
-      if (fromInput) return fromInput;
-      const saved = localStorage.getItem("lift_sheet_webhook_url") || "";
-      if (saved) return saved;
-      if (DEFAULT_SHEET_WEBHOOK_URL && !DEFAULT_SHEET_WEBHOOK_URL.startsWith("TEMPEL_")) {
-        return DEFAULT_SHEET_WEBHOOK_URL;
-      }
-      return "";
+      return SHEET_WEBHOOK_URL;
     }
 
     function ensureDevState(dev) {
@@ -637,6 +962,7 @@
         const data = await res.json();
         if (data && Array.isArray(data.events)) {
           eventsByDev[dev] = data.events.slice(0, 50);
+          rebuildReplayFrames(dev);
           if (dev === activeDevice) {
             renderDashboard();
           }
@@ -770,13 +1096,16 @@
       if (evs.length === 0) {
         evTbody.innerHTML = `<tr><td colspan="4" class="muted">Belum ada data log di Google Sheets untuk unit ${activeDevice}.</td></tr>`;
       } else {
-        evTbody.innerHTML = evs.slice(0, 50).map(ev => {
+        const sliced = evs.slice(0, 50);
+        const total = sliced.length;
+        evTbody.innerHTML = sliced.map((ev, i) => {
           const catUpper = String(ev.category || "").toUpperCase();
           const cls = catUpper === "FAULT"
             ? "tag-fault"
             : (catUpper === "RECOVERY" ? "tag-ok" : (catUpper === "MOTION" ? "tag-motion" : ""));
+          const stepIdx = total - 1 - i;
           return `
-            <tr>
+            <tr data-replay-idx="${stepIdx}" style="cursor:pointer;" title="Klik untuk replay langkah ini">
               <td style="white-space:nowrap;">${String(ev.timestamp || "").trim()}</td>
               <td class="${cls}">${ev.category || "-"}</td>
               <td>${ev.transition || ev.event_name || "-"}</td>
@@ -784,6 +1113,13 @@
             </tr>
           `;
         }).join("");
+        evTbody.querySelectorAll("tr[data-replay-idx]").forEach(tr => {
+          tr.addEventListener("click", () => {
+            stopReplay();
+            replayIndex = Number(tr.getAttribute("data-replay-idx")) || 0;
+            renderReplayFrame();
+          });
+        });
       }
     }
 
@@ -902,12 +1238,7 @@
       document.getElementById("login-wrap").style.display = "flex";
     }
 
-    const savedWebhook = localStorage.getItem("lift_sheet_webhook_url");
-    if (savedWebhook) {
-      document.getElementById("cfg-webhook").value = savedWebhook;
-    } else if (DEFAULT_SHEET_WEBHOOK_URL && !DEFAULT_SHEET_WEBHOOK_URL.startsWith("TEMPEL_")) {
-      document.getElementById("cfg-webhook").value = DEFAULT_SHEET_WEBHOOK_URL;
-    }
+
 
     document.getElementById("login-form").addEventListener("submit", (e) => {
       e.preventDefault();
@@ -930,17 +1261,37 @@
     });
 
     document.getElementById("sel-device").addEventListener("change", (e) => {
+      stopReplay();
       setActiveDevice(e.target.value, true);
+      rebuildReplayFrames(activeDevice);
+    });
+    document.getElementById("btn-replay-play").addEventListener("click", toggleReplayPlay);
+    document.getElementById("btn-replay-reset").addEventListener("click", () => {
+      stopReplay();
+      replayIndex = 0;
+      renderReplayFrame();
+    });
+    document.getElementById("btn-replay-step-prev").addEventListener("click", () => {
+      stopReplay();
+      replayIndex = Math.max(0, replayIndex - 1);
+      renderReplayFrame();
+    });
+    document.getElementById("btn-replay-step-next").addEventListener("click", () => {
+      stopReplay();
+      const frames = replayFramesByDev[activeDevice] || [];
+      replayIndex = Math.min(Math.max(0, frames.length - 1), replayIndex + 1);
+      renderReplayFrame();
+    });
+    document.getElementById("replay-scrubber").addEventListener("input", (e) => {
+      stopReplay();
+      replayIndex = Number(e.target.value) || 0;
+      renderReplayFrame();
+    });
+    document.getElementById("replay-speed").addEventListener("change", () => {
+      if (replayPlaying) startReplay();
     });
     document.getElementById("btn-reconnect").addEventListener("click", connectMQTT);
-    document.getElementById("btn-save-cfg").addEventListener("click", () => {
-      const wh = document.getElementById("cfg-webhook").value.trim();
-      if (wh) {
-        localStorage.setItem("lift_sheet_webhook_url", wh);
-      }
-      document.getElementById("cfg-panel").classList.remove("open");
-      loadEventLogsFromSheet(activeDevice);
-    });
+
     document.getElementById("btn-toggle-cfg").addEventListener("click", () => {
       document.getElementById("cfg-panel").classList.toggle("open");
     });
@@ -955,6 +1306,371 @@
     } else {
       showLogin();
     }
+
+    // =========================================================
+    // 7. REPLAY SYSTEM EVENT LOG & ANIMASI LIFT (MAKS 6 LANTAI + PILIH TANGGAL)
+    // =========================================================
+    const MAX_LIFT_FLOORS = 6;
+    let replayFramesByDev = {};
+    let replayIndex = 0;
+    let replayTimer = null;
+    let replayPlaying = false;
+
+    function clampFloorToSix(flr) {
+      const n = Number(flr);
+      if (!Number.isFinite(n) || n < 1) return 1;
+      return Math.min(MAX_LIFT_FLOORS, Math.round(n));
+    }
+
+    function extractDateKeyFromTimestamp(tsStr) {
+      const s = String(tsStr || "").trim();
+      if (!s) return "";
+
+      // Format ISO / YYYY-MM-DD / YYYY/MM/DD
+      const isoMatch = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+      if (isoMatch) {
+        const y = isoMatch[1];
+        const m = isoMatch[2].padStart(2, "0");
+        const d = isoMatch[3].padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      // Format teks Inggris / JS Date seperti "Tue Dec 15 2026 12:17:58 GMT+0700 (Indochina Time)"
+      const months = {
+        jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
+        jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
+      };
+      const monMatch = s.match(/\b([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\b/);
+      if (monMatch) {
+        const m = months[monMatch[1].toLowerCase()];
+        const d = monMatch[2].padStart(2, "0");
+        const y = monMatch[3];
+        if (m) return `${y}-${m}-${d}`;
+      }
+
+      // Format DD-MM-YYYY atau DD/MM/YYYY
+      const dmyMatch = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+      if (dmyMatch) {
+        const d = dmyMatch[1].padStart(2, "0");
+        const m = dmyMatch[2].padStart(2, "0");
+        const y = dmyMatch[3];
+        return `${y}-${m}-${d}`;
+      }
+
+      // Fallback via Date.parse jika format tanggal dikenali browser
+      const parsedMs = Date.parse(s);
+      if (!Number.isNaN(parsedMs)) {
+        const dt = new Date(parsedMs);
+        const y = String(dt.getFullYear());
+        const m = String(dt.getMonth() + 1).padStart(2, "0");
+        const d = String(dt.getDate()).padStart(2, "0");
+        return `${y}-${m}-${d}`;
+      }
+
+      return "";
+    }
+
+    function buildShaftFloorMarkers() {
+      const wrap = document.getElementById("replay-shaft-floors");
+      if (!wrap) return;
+      let html = "";
+      for (let f = MAX_LIFT_FLOORS; f >= 1; f--) {
+        html += `<div class="shaft-floor-tick" data-tick-floor="${f}"><span>L${String(f).padStart(2, "0")}</span><span>—</span></div>`;
+      }
+      wrap.innerHTML = html;
+    }
+
+    function parseReplayStepFromEvent(ev, prevFrame, dev) {
+      const cat = String(ev.category || "INFO").toUpperCase();
+      const trans = String(ev.transition || ev.event_name || "");
+      const details = String(ev.details || "");
+      const combined = `${trans} ${details}`;
+
+      let floor = prevFrame ? prevFrame.floor : 1;
+      let dir = "Idle";
+      let running = "Stopped";
+      let door = prevFrame ? prevFrame.door : "Closed";
+      let mode = prevFrame ? prevFrame.mode : "Normal";
+      let speed = 0.0;
+      let pos = prevFrame ? prevFrame.pos : 0.0;
+      let faultCode = Number(ev.fault_code ?? (prevFrame ? prevFrame.faultCode : 0)) || 0;
+      let subcode = Number(ev.subcode ?? (prevFrame ? prevFrame.subcode : 0)) || 0;
+
+      const ltMatches = [...combined.matchAll(/(?:Lt|Floor|Lantai)\s*0?(\d+)/gi)];
+      if (ltMatches.length >= 2) {
+        const fromF = clampFloorToSix(parseInt(ltMatches[0][1], 10));
+        const toF = clampFloorToSix(parseInt(ltMatches[1][1], 10));
+        if (toF > fromF) dir = "Up ▲";
+        else if (toF < fromF) dir = "Down ▼";
+        floor = toF;
+      } else if (ltMatches.length === 1) {
+        const targetF = clampFloorToSix(parseInt(ltMatches[0][1], 10));
+        if (prevFrame && targetF > prevFrame.floor) dir = "Up ▲";
+        else if (prevFrame && targetF < prevFrame.floor) dir = "Down ▼";
+        floor = targetF;
+      }
+
+      if (/\bUp\b|▲|Naik/i.test(combined)) dir = "Up ▲";
+      else if (/\bDown\b|▼|Turun/i.test(combined)) dir = "Down ▼";
+      else if (/\bIdle\b|Diam/i.test(combined) && ltMatches.length < 2) dir = "Idle";
+
+      if (/Running|Bergerak|Jalan/i.test(combined)) running = "Running";
+      else if (/Stopped|Berhenti|Idle/i.test(combined)) running = "Stopped";
+
+      if (/Door\s*Open|Buka\s*Pintu|Pintu\s*(Terbuka|Buka)|Opening/i.test(combined)) {
+        door = /Opening|Membuka/i.test(combined) ? "Opening" : "Opened";
+      } else if (/Door\s*Close|Tutup\s*Pintu|Pintu\s*(Tertutup|Tutup)|Closing/i.test(combined)) {
+        door = /Closing|Menutup/i.test(combined) ? "Closing" : "Closed";
+      } else if (dir !== "Idle" || running === "Running") {
+        door = "Closed";
+      } else if (cat === "MOTION" && dir === "Idle" && running === "Stopped") {
+        door = "Opened";
+      }
+
+      const modeMatch = combined.match(/Mode[:\s]+([A-Za-z0-9_-]+)/i);
+      if (modeMatch) {
+        mode = modeMatch[1];
+      } else if (cat === "FAULT") {
+        mode = "FAULT";
+      } else if (cat === "RECOVERY") {
+        mode = "Normal";
+      }
+
+      const spdMatch = combined.match(/Spd[:\s]+(-?\d+(?:\.\d+)?)\s*m\/s/i);
+      if (spdMatch) {
+        speed = parseFloat(spdMatch[1]);
+      } else if (dir !== "Idle" || running === "Running") {
+        speed = dir === "Down ▼" ? -0.85 : 0.85;
+      }
+
+      const posMatch = combined.match(/Pos[:\s]+(\d+(?:\.\d+)?)\s*m/i);
+      if (posMatch) {
+        pos = parseFloat(posMatch[1]);
+      } else {
+        pos = Math.max(0, (floor - 1) * 3.5);
+      }
+
+      const errMatch = combined.match(/\bE0?(\d+)[-:](\d+)\b/i);
+      if (errMatch) {
+        faultCode = parseInt(errMatch[1], 10);
+        subcode = parseInt(errMatch[2], 10);
+      } else if (cat === "RECOVERY" || (/pulih|normal/i.test(details) && cat !== "FAULT")) {
+        faultCode = 0;
+        subcode = 0;
+      }
+
+      const tsStr = String(ev.timestamp || "").trim() || "-";
+      return {
+        dev,
+        ts: tsStr,
+        dateKey: extractDateKeyFromTimestamp(tsStr),
+        category: cat,
+        transition: trans || "-",
+        details: details || "-",
+        floor: clampFloorToSix(floor),
+        dir,
+        running,
+        door,
+        mode,
+        speed,
+        pos,
+        faultCode,
+        subcode
+      };
+    }
+
+    function rebuildReplayFrames(dev) {
+      stopReplay();
+      const rawEvents = eventsByDev[dev] || [];
+      const chrono = [...rawEvents].reverse();
+      const allFrames = [];
+      let prev = null;
+      for (const ev of chrono) {
+        const frame = parseReplayStepFromEvent(ev, prev, dev);
+        allFrames.push(frame);
+        prev = frame;
+      }
+
+      const startDateVal = document.getElementById("replay-start-date")?.value || "";
+      const filteredFrames = startDateVal
+        ? allFrames.filter(f => f.dateKey && f.dateKey === startDateVal)
+        : allFrames;
+
+      replayFramesByDev[dev] = filteredFrames;
+
+      const scrubber = document.getElementById("replay-scrubber");
+      if (scrubber) {
+        scrubber.max = Math.max(0, filteredFrames.length - 1);
+        scrubber.value = 0;
+      }
+      replayIndex = 0;
+      renderReplayFrame();
+    }
+
+    function renderReplayFrame() {
+      const frames = replayFramesByDev[activeDevice] || [];
+      const stepLabel = document.getElementById("replay-step-label");
+      const scrubber = document.getElementById("replay-scrubber");
+      const car = document.getElementById("replay-car");
+      const doorBay = document.getElementById("replay-door-bay");
+      const doorBadge = document.getElementById("replay-door-badge");
+      const banner = document.getElementById("replay-event-banner");
+      const startDateVal = document.getElementById("replay-start-date")?.value || "";
+
+      buildShaftFloorMarkers();
+
+      if (!frames.length) {
+        if (stepLabel) stepLabel.textContent = "Step 0 / 0";
+        if (scrubber) { scrubber.max = 0; scrubber.value = 0; }
+        document.getElementById("rep-floor").textContent = "--";
+        document.getElementById("rep-motion").textContent = "Idle / Stopped";
+        document.getElementById("rep-door").textContent = "Closed";
+        document.getElementById("rep-mode").textContent = "-";
+        document.getElementById("rep-spd-pos").textContent = "0.000 m/s | 0.00 m";
+        document.getElementById("rep-fault").textContent = "NO FAULT (0)";
+        document.getElementById("rep-transition").textContent = startDateVal
+          ? `Tidak ada event log mulai tanggal ${startDateVal} untuk ${activeDevice}`
+          : `Belum ada event log untuk ${activeDevice}`;
+        document.getElementById("rep-details").textContent = startDateVal
+          ? "Coba pilih tanggal lebih awal atau klik 'Semua Tgl'."
+          : "Data akan muncul otomatis saat event log dimuat dari Google Sheets.";
+        document.getElementById("replay-ts-label").textContent = "Waktu: -";
+        document.getElementById("replay-cat-label").textContent = "-";
+        if (car) car.style.top = "153px";
+        return;
+      }
+
+      if (replayIndex < 0) replayIndex = 0;
+      if (replayIndex >= frames.length) replayIndex = frames.length - 1;
+
+      const f = frames[replayIndex];
+      const floorNum = clampFloorToSix(f.floor);
+
+      if (stepLabel) stepLabel.textContent = `Step ${replayIndex + 1} / ${frames.length}`;
+      if (scrubber) scrubber.value = String(replayIndex);
+
+      // Kalibrasi posisi vertikal untuk maksimal 6 lantai (L06 di atas, L01 di bawah)
+      const wellHeight = 225;
+      const carHeight = 62;
+      const pad = 10;
+      const usableRange = Math.max(20, wellHeight - carHeight - pad * 2);
+      const ratio = (floorNum - 1) / (MAX_LIFT_FLOORS - 1);
+      const topPx = pad + (1 - ratio) * usableRange;
+
+      if (car) {
+        car.style.top = `${Math.round(topPx)}px`;
+        car.className = f.faultCode !== 0 ? "elevator-car fault-car" : "elevator-car";
+      }
+
+      document.querySelectorAll(".shaft-floor-tick").forEach(el => {
+        const tf = Number(el.getAttribute("data-tick-floor"));
+        el.classList.toggle("active-tick", tf === floorNum);
+      });
+
+      document.getElementById("replay-car-floor").textContent = `LT ${String(floorNum).padStart(2, "0")}`;
+      document.getElementById("replay-car-dir").textContent =
+        f.dir.includes("Up") ? "▲" : (f.dir.includes("Down") ? "▼" : "■");
+
+      if (doorBay) {
+        doorBay.classList.remove("door-open", "door-moving");
+        if (/Open/i.test(f.door) && !/Close/i.test(f.door)) {
+          doorBay.classList.add("door-open");
+        } else if (/Opening|Closing/i.test(f.door)) {
+          doorBay.classList.add("door-moving");
+        }
+      }
+
+      if (doorBadge) {
+        const isOpen = /Open/i.test(f.door);
+        doorBadge.textContent = `PINTU: ${f.door.toUpperCase()}`;
+        doorBadge.className = isOpen ? "pill-bad" : "pill-ok";
+      }
+
+      document.getElementById("rep-floor").textContent = `Lantai ${String(floorNum).padStart(2, "0")} / 06`;
+      document.getElementById("rep-motion").textContent = `${f.dir} / ${f.running}`;
+      document.getElementById("rep-door").textContent = f.door;
+      document.getElementById("rep-mode").textContent = f.mode;
+      document.getElementById("rep-spd-pos").textContent = `${Number(f.speed).toFixed(3)} m/s | ${Number(f.pos).toFixed(2)} m`;
+
+      const faultEl = document.getElementById("rep-fault");
+      if (f.faultCode !== 0) {
+        faultEl.textContent = `E${String(f.faultCode).padStart(2, "0")}-${f.subcode}`;
+        faultEl.style.color = "var(--red)";
+      } else {
+        faultEl.textContent = "NO FAULT (0)";
+        faultEl.style.color = "var(--green)";
+      }
+
+      document.getElementById("rep-transition").textContent = f.transition;
+      document.getElementById("rep-details").textContent = f.details;
+      document.getElementById("replay-ts-label").textContent = `Waktu: ${f.ts}`;
+
+      const catEl = document.getElementById("replay-cat-label");
+      catEl.textContent = f.category;
+      catEl.className = f.category === "FAULT"
+        ? "tag-fault"
+        : (f.category === "RECOVERY" ? "tag-ok" : (f.category === "MOTION" ? "tag-motion" : "muted"));
+
+      if (banner) {
+        banner.className = "replay-event-banner" + (
+          f.category === "FAULT" ? " is-fault" : (f.category === "RECOVERY" ? " is-recovery" : "")
+        );
+      }
+
+      document.querySelectorAll("#tbody-ev tr[data-replay-idx]").forEach(tr => {
+        const idx = Number(tr.getAttribute("data-replay-idx"));
+        tr.style.outline = idx === replayIndex ? "1px solid var(--teal)" : "none";
+        tr.style.background = idx === replayIndex ? "rgba(115, 218, 202, 0.08)" : "";
+      });
+    }
+
+    function stopReplay() {
+      replayPlaying = false;
+      if (replayTimer) {
+        clearInterval(replayTimer);
+        replayTimer = null;
+      }
+      const btn = document.getElementById("btn-replay-play");
+      if (btn) btn.textContent = "▶ Play Replay";
+    }
+
+    function startReplay() {
+      const frames = replayFramesByDev[activeDevice] || [];
+      if (!frames.length) return;
+      stopReplay();
+      if (replayIndex >= frames.length - 1) {
+        replayIndex = 0;
+      }
+      replayPlaying = true;
+      const btn = document.getElementById("btn-replay-play");
+      if (btn) btn.textContent = "⏸ Pause";
+      renderReplayFrame();
+
+      const delayMs = Number(document.getElementById("replay-speed")?.value || 950);
+      replayTimer = setInterval(() => {
+        const curFrames = replayFramesByDev[activeDevice] || [];
+        if (replayIndex < curFrames.length - 1) {
+          replayIndex++;
+          renderReplayFrame();
+        } else {
+          stopReplay();
+        }
+      }, delayMs);
+    }
+
+    function toggleReplayPlay() {
+      if (replayPlaying) stopReplay();
+      else startReplay();
+    }
+
+    document.getElementById("replay-start-date")?.addEventListener("change", () => {
+      rebuildReplayFrames(activeDevice);
+    });
+    document.getElementById("btn-replay-clear-date")?.addEventListener("click", () => {
+      const dateInput = document.getElementById("replay-start-date");
+      if (dateInput) dateInput.value = "";
+      rebuildReplayFrames(activeDevice);
+    });
   </script>
 </body>
 </html>
