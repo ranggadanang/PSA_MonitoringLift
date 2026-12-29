@@ -1,1676 +1,904 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Synmatic ACE1000 — EMQX Cloud Web Dashboard</title>
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <title>Synmatic ACE1000 Elevator IoT Dashboard</title>
   <style>
     :root {
-      --bg: #12121a;
-      --panel: #1c1c29;
-      --panel-2: #242436;
-      --border: #32324a;
-      --text: #e6e8f2;
-      --muted: #9aa0b8;
-      --accent: #7aa2f7;
-      --teal: #73daca;
-      --green: #9ece6a;
-      --yellow: #e0af68;
-      --red: #f7768e;
-      --purple: #bb9af7;
+      --bg: #f8fafc;
+      --panel: #ffffff;
+      --panel-2: #fff7ed;
+      --border: #fed7aa;
+      --border-strong: #fb923c;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #ea580c;
+      --accent-hover: #c2410c;
+      --ok: #16a34a;
+      --warn: #d97706;
+      --err: #dc2626;
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    body {
-      font-family: "Segoe UI", Roboto, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      line-height: 1.45;
-      padding: 16px;
-    }
-
-    /* Halaman Login */
-    .login-wrap {
-      min-height: calc(100vh - 32px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .login-card {
-      width: 100%;
-      max-width: 400px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 24px;
-      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.35);
-    }
-    .login-card h2 {
-      font-size: 18px;
-      font-weight: 700;
-      margin-bottom: 6px;
-      color: var(--text);
-    }
-    .login-card p {
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 18px;
-    }
-    .form-group {
-      margin-bottom: 14px;
-    }
-    .form-group label {
-      display: block;
-      font-size: 12px;
-      color: var(--muted);
-      margin-bottom: 6px;
-      font-weight: 600;
-    }
-    .form-group input {
-      width: 100%;
-      padding: 9px 12px;
-      font-size: 13px;
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-    }
-    .btn-login {
-      width: 100%;
-      padding: 10px 14px;
-      font-size: 13px;
-      background: var(--accent);
-      color: #11131d;
-      font-weight: 700;
-      border: none;
-      border-radius: 7px;
-      cursor: pointer;
-    }
-    .login-err {
-      display: none;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--red);
-      background: rgba(247, 118, 142, 0.14);
-      border: 1px solid rgba(247, 118, 142, 0.35);
-      border-radius: 6px;
-      padding: 8px 10px;
-    }
-
-    .container { max-width: 1280px; margin: 0 auto; display: none; }
-    .topbar {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px 18px;
-      margin-bottom: 14px;
-    }
-    .topbar h1 { font-size: 18px; font-weight: 700; color: var(--text); }
-    .topbar .sub { font-size: 12px; color: var(--muted); }
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-    }
-    select, input, button {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 10px;
-      font-size: 12px;
-    }
-    button {
-      background: var(--accent);
-      color: #11131d;
-      font-weight: 700;
-      cursor: pointer;
-      border: none;
-    }
-    button.secondary {
-      background: var(--panel-2);
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(247, 118, 142, 0.15);
-      color: var(--red);
-    }
-    .badge.ok {
-      background: rgba(158, 206, 106, 0.16);
-      color: var(--green);
-    }
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-    @media (max-width: 960px) {
-      .grid-3, .grid-2 { grid-template-columns: 1fr; }
-    }
-    .card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 16px;
-    }
-    .card-title {
-      font-size: 12px;
-      font-weight: 700;
-      letter-spacing: 0.4px;
-      text-transform: uppercase;
-      color: var(--accent);
-      margin-bottom: 12px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .floor-box {
-      display: flex;
-      align-items: center;
-      gap: 16px;
-      background: var(--panel-2);
-      border-radius: 8px;
-      padding: 14px;
-      margin-bottom: 12px;
-    }
-    .floor-num {
-      font-family: Consolas, monospace;
-      font-size: 44px;
-      font-weight: 800;
-      color: var(--teal);
-      background: var(--bg);
-      padding: 6px 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-    }
-    .mode-pill {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 6px;
-      font-size: 12px;
-      font-weight: 700;
-      background: rgba(158, 206, 106, 0.2);
-      color: var(--green);
-      margin-top: 4px;
-    }
-    .mode-pill.fault {
-      background: rgba(247, 118, 142, 0.22);
-      color: var(--red);
-    }
-    .kv-list { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; font-size: 13px; }
-    .kv-k { color: var(--muted); }
-    .kv-v { font-weight: 600; text-align: right; font-family: Consolas, monospace; font-size: 12px; }
-    .sig-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      margin-bottom: 12px;
-    }
-    .sig-item {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      padding: 8px 10px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 12px;
-    }
-    .pill-ok { background: rgba(158,206,106,0.2); color: var(--green); padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 11px; }
-    .pill-bad { background: rgba(247,118,142,0.22); color: var(--red); padding: 2px 7px; border-radius: 4px; font-weight: 700; font-size: 11px; }
-    .fault-banner {
-      background: var(--panel-2);
-      border-left: 4px solid var(--green);
-      border-radius: 6px;
-      padding: 10px 12px;
-      font-size: 12px;
-    }
-    .fault-banner.alert { border-left-color: var(--red); background: rgba(247, 118, 142, 0.08); }
-    .progress-wrap {
-      background: var(--bg);
-      border-radius: 999px;
-      height: 10px;
-      overflow: hidden;
-      margin: 8px 0 12px;
-      border: 1px solid var(--border);
-    }
-    .progress-bar { height: 100%; width: 0%; background: var(--green); transition: width 0.3s ease; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
+    .login-gate { position: fixed; inset: 0; z-index: 100; display: grid; place-items: center; padding: 20px; background: radial-gradient(circle at top, #ffedd5 0%, #f8fafc 68%); }
+    .login-gate.hidden { display: none; }
+    .login-card { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 22px; display: grid; gap: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08); }
+    .login-err { color: var(--err); font-size: 12px; min-height: 16px; }
+    .topbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px); border-bottom: 2px solid var(--accent); padding: 10px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text); }
+    .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2); color: var(--accent-hover); }
+    .pill.ok { border-color: rgba(22, 163, 74, 0.35); color: #15803d; background: rgba(22, 163, 74, 0.10); }
+    .pill.err { border-color: rgba(220, 38, 38, 0.35); color: #b91c1c; background: rgba(220, 38, 38, 0.10); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+    select, input, button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
+    select:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.15); }
+    button { cursor: pointer; font-weight: 600; transition: background .15s ease, border-color .15s ease; }
+    button:hover { border-color: var(--accent); background: var(--panel-2); }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+    button.danger { background: rgba(220, 38, 38, 0.08); border-color: rgba(220, 38, 38, 0.4); color: #b91c1c; }
+    button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .container { max-width: 1480px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+    .grid-2 { display: grid; grid-template-columns: 1.05fr 1.95fr; gap: 12px; }
+    @media (max-width: 1100px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
+    .card { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
+    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--accent-hover); border-bottom: 1px solid #ffedd5; padding-bottom: 6px; }
+    .sub { color: var(--muted); font-weight: 500; font-size: 11px; }
+    .idle-box { display: flex; align-items: center; gap: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
+    .floor-led { width: 68px; height: 54px; border-radius: 7px; background: #fff7ed; border: 2px solid var(--accent); display: grid; place-items: center; font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 800; color: var(--accent-hover); }
+    .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #fed7aa; font-size: 12px; }
+    .kv:last-child { border-bottom: none; }
+    .kv b { font-family: ui-monospace, Consolas, monospace; color: var(--text); }
+    .bat-big { display: flex; justify-content: space-between; align-items: baseline; }
+    .bat-big .pct { font-size: 28px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; color: var(--accent-hover); }
+    .bar { height: 8px; border-radius: 999px; background: #ffedd5; border: 1px solid var(--border); overflow: hidden; margin: 8px 0 10px; }
+    .bar > i { display: block; height: 100%; width: 0%; background: linear-gradient(90deg, var(--accent), var(--ok)); }
+    .sig-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .comm-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    @media (max-width: 900px) { .comm-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .io-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
+    @media (max-width: 900px) { .io-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 520px) { .io-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .sig { display: flex; justify-content: space-between; align-items: center; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 12px; }
+    .io-pin { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
+    .io-pin.on { border-color: rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.06); }
+    .lamp-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; }
+    .lamp { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(15, 23, 42, 0.18); background: #cbd5e1; }
+    .lamp.on { background: var(--ok); border-color: #15803d; box-shadow: 0 0 8px rgba(22, 163, 74, 0.75); }
+    .lamp.off { background: #e2e8f0; border-color: #94a3b8; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.15); }
+    .tag { padding: 2px 7px; border-radius: 5px; font-size: 10px; font-weight: 800; }
+    .tag.ok { background: rgba(22, 163, 74, 0.14); color: #15803d; }
+    .tag.off { background: rgba(234, 88, 12, 0.12); color: #c2410c; }
+    .tag.err { background: rgba(220, 38, 38, 0.14); color: #b91c1c; }
+    .fault-banner { background: rgba(22, 163, 74, 0.08); border: 1px solid rgba(22, 163, 74, 0.35); border-radius: 7px; padding: 9px 11px; margin-bottom: 8px; }
+    .fault-banner.active { background: rgba(220, 38, 38, 0.10); border-color: rgba(220, 38, 38, 0.45); }
+    canvas { width: 100%; height: 190px; display: block; background: #fffaf5; border: 1px solid var(--border); border-radius: 8px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 11px; color: var(--muted); }
+    .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; }
+    .replay-bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 10px; }
+    .replay-grid { display: grid; grid-template-columns: 270px 1fr; gap: 12px; }
+    @media (max-width: 900px) { .replay-grid { grid-template-columns: 1fr; } }
+    .shaft-box { position: relative; height: 250px; background: #fffaf5; border: 1px solid var(--border); border-radius: 8px; padding: 8px; display: grid; grid-template-columns: 36px 1fr; gap: 6px; }
+    .floors { display: flex; flex-direction: column; justify-content: space-between; font-size: 10px; color: var(--accent-hover); font-family: ui-monospace, Consolas, monospace; font-weight: 700; }
+    .shaft-lane { position: relative; border-left: 1px dashed var(--border-strong); border-right: 1px dashed var(--border-strong); height: 100%; }
+    .cabin { position: absolute; left: 10%; right: 10%; height: 34px; bottom: 0; border: 2px solid var(--accent); background: rgba(234, 88, 12, 0.16); border-radius: 5px; display: flex; transition: bottom .35s ease; overflow: hidden; }
+    .cabin.fault { border-color: var(--err); background: rgba(220, 38, 38, 0.22); }
+    .door { flex: 1; background: rgba(251, 146, 60, 0.25); border-right: 1px solid rgba(234, 88, 12, 0.35); transition: transform .35s ease; }
+    .cabin.open .door.l { transform: translateX(-65%); }
+    .cabin.open .door.r { transform: translateX(65%); }
+    .cabin-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: var(--text); pointer-events: none; }
+    .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+    .mini { background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 7px; padding: 8px 10px; }
+    .mini small { color: var(--muted); display: block; font-size: 10px; }
+    .mini strong { font-size: 13px; font-family: ui-monospace, Consolas, monospace; color: var(--text); }
+    .diff-box { background: var(--panel-2); border: 1px solid var(--border-strong); border-radius: 7px; padding: 10px; }
+    .table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td {
-      padding: 7px 8px;
-      border-bottom: 1px solid var(--border);
-      text-align: left;
-    }
-    th { background: var(--panel-2); color: var(--accent); font-weight: 700; position: sticky; top: 0; }
-    .table-wrap { max-height: 280px; overflow-y: auto; border-radius: 6px; border: 1px solid var(--border); }
-    .tag-fault { color: var(--red); font-weight: 700; }
-    .tag-ok { color: var(--green); font-weight: 700; }
-    .tag-motion { color: var(--teal); font-weight: 700; }
-    .muted { color: var(--muted); font-size: 11px; }
-    .cfg-panel {
-      display: none;
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 14px;
-    }
-    .cfg-panel.open { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  
-    /* Replay System Event Log & Elevator Shaft Animation */
-    .replay-card {
-      margin-bottom: 14px;
-    }
-    .replay-controls {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 12px;
-    }
-    .replay-controls input[type="date"] {
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 5px 8px;
-      font-size: 12px;
-    }
-    .replay-controls input[type="range"] {
-      flex: 1 1 180px;
-      min-width: 140px;
-      accent-color: var(--teal);
-      cursor: pointer;
-    }
-    .replay-badge-step {
-      font-family: Consolas, monospace;
-      font-size: 12px;
-      font-weight: 700;
-      color: var(--teal);
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 4px 8px;
-      white-space: nowrap;
-    }
-    .replay-grid {
-      display: grid;
-      grid-template-columns: 300px 1fr;
-      gap: 14px;
-      align-items: stretch;
-    }
-    @media (max-width: 900px) {
-      .replay-grid {
-        grid-template-columns: 1fr;
-      }
-    }
-    .shaft-stage {
-      background: linear-gradient(180deg, #161724 0%, #12121a 100%);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 290px;
-    }
-    .shaft-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 11px;
-      color: var(--muted);
-      margin-bottom: 10px;
-    }
-    .shaft-well {
-      position: relative;
-      height: 225px;
-      background: #0d0e14;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-      display: flex;
-      align-items: stretch;
-    }
-    .shaft-floors {
-      width: 54px;
-      border-right: 1px dashed var(--border);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 8px 6px;
-      font-family: Consolas, monospace;
-      font-size: 10px;
-      color: var(--muted);
-      background: rgba(28, 28, 41, 0.55);
-      z-index: 2;
-    }
-    .shaft-floor-tick {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      line-height: 1;
-    }
-    .shaft-floor-tick.active-tick {
-      color: var(--teal);
-      font-weight: 700;
-    }
-    .shaft-track {
-      position: relative;
-      flex: 1;
-      background-image: linear-gradient(to right, rgba(122, 162, 247, 0.08) 1px, transparent 1px),
-                        linear-gradient(to right, transparent calc(100% - 1px), rgba(122, 162, 247, 0.08) 100%);
-    }
-    .shaft-cable {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      width: 2px;
-      height: 100%;
-      transform: translateX(-50%);
-      background: rgba(154, 160, 184, 0.25);
-    }
-    .elevator-car {
-      position: absolute;
-      left: 50%;
-      top: 12px;
-      width: 118px;
-      height: 62px;
-      transform: translate(-50%, 0);
-      background: linear-gradient(180deg, #2b2d42 0%, #1f2030 100%);
-      border: 2px solid var(--accent);
-      border-radius: 7px;
-      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
-      transition: top 0.55s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.25s ease;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 5px 7px;
-      z-index: 3;
-    }
-    .elevator-car.fault-car {
-      border-color: var(--red);
-      box-shadow: 0 0 16px rgba(247, 118, 142, 0.35);
-    }
-    .car-top-bar {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-family: Consolas, monospace;
-      font-size: 10px;
-      color: var(--teal);
-      font-weight: 700;
-    }
-    .car-dir-arrow {
-      color: var(--yellow);
-      font-size: 11px;
-    }
-    .car-door-bay {
-      position: relative;
-      flex: 1;
-      margin-top: 4px;
-      background: #10111a;
-      border: 1px solid rgba(122, 162, 247, 0.35);
-      border-radius: 4px;
-      overflow: hidden;
-      display: flex;
-    }
-    .car-door-leaf {
-      width: 50%;
-      height: 100%;
-      background: linear-gradient(90deg, #4b5272 0%, #636c94 100%);
-      border-right: 1px solid #222638;
-      transition: width 0.45s ease;
-    }
-    .car-door-leaf.right {
-      border-right: none;
-      border-left: 1px solid #222638;
-    }
-    .car-door-bay.door-open .car-door-leaf {
-      width: 8%;
-    }
-    .car-door-bay.door-moving .car-door-leaf {
-      width: 28%;
-    }
-    .replay-telemetry-panel {
-      background: var(--panel-2);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      gap: 12px;
-    }
-    .replay-var-grid {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 8px;
-    }
-    @media (max-width: 640px) {
-      .replay-var-grid {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
-    .replay-var-box {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 10px;
-    }
-    .replay-var-lbl {
-      font-size: 10px;
-      text-transform: uppercase;
-      letter-spacing: 0.3px;
-      color: var(--muted);
-      margin-bottom: 3px;
-    }
-    .replay-var-val {
-      font-family: Consolas, monospace;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--text);
-    }
-    .replay-event-banner {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-left: 4px solid var(--teal);
-      border-radius: 8px;
-      padding: 10px 12px;
-      font-size: 12px;
-    }
-    .replay-event-banner.is-fault {
-      border-left-color: var(--red);
-      background: rgba(247, 118, 142, 0.08);
-    }
-    .replay-event-banner.is-recovery {
-      border-left-color: var(--green);
-      background: rgba(158, 206, 106, 0.08);
-    }
-    .replay-hint {
-      font-size: 11px;
-      color: var(--muted);
-    }
-
+    th, td { padding: 8px 10px; border-bottom: 1px solid #ffedd5; text-align: left; }
+    th { position: sticky; top: 0; background: var(--panel-2); color: var(--accent-hover); font-size: 11px; border-bottom: 2px solid var(--border-strong); }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: #fff7ed; }
+    tbody tr.selected { background: rgba(234, 88, 12, 0.16); }
+    .backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; place-items: center; z-index: 50; padding: 16px; }
+    .backdrop.open { display: grid; }
+    .modal { width: min(760px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+    label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
+    .chk { flex-direction: row; align-items: center; color: var(--text); margin-top: 14px; }
   </style>
 </head>
 <body>
-  <!-- HALAMAN LOGIN SEBELUM MASUK DASHBOARD -->
-  <div class="login-wrap" id="login-wrap">
-    <form class="login-card" id="login-form">
-      <h2>Login Monitoring Lift</h2>
-      <p>Masuk untuk mengakses dashboard Synmatic ACE1000. Target unit dari tautan akan otomatis dipilih setelah login.</p>
-      <div class="form-group">
-        <label for="login-user">Username</label>
-        <input id="login-user" type="text" placeholder="Masukkan username" autocomplete="username" required />
+  <div class="login-gate" id="loginGate">
+    <form class="login-card" id="loginForm">
+      <div>
+        <h2 style="margin:0;font-size:16px;color:var(--accent-hover)">SYNMATIC IOT LOGIN</h2>
+        <div class="meta">Autentikasi diverifikasi oleh Cloudflare Worker</div>
       </div>
-      <div class="form-group">
-        <label for="login-pass">Password</label>
-        <input id="login-pass" type="password" placeholder="Masukkan password" autocomplete="current-password" required />
-      </div>
-      <button type="submit" class="btn-login">Masuk ke Dashboard</button>
-      <div class="login-err" id="login-err">Username atau password salah.</div>
+      <label>ID Pengguna <input id="loginId" type="text" autocomplete="username" required /></label>
+      <label>Password <input id="loginPass" type="password" autocomplete="current-password" required /></label>
+      <button type="submit" class="primary">Masuk</button>
+      <div class="login-err" id="loginErr"></div>
     </form>
   </div>
 
-  <!-- DASHBOARD UTAMA -->
-  <div class="container" id="dashboard-container">
-    <div class="topbar">
-      <div>
+  <div id="appShell" style="display:none">
+    <header class="topbar">
+      <div class="brand">
         <h1>SYNMATIC ACE1000 ELEVATOR IOT DASHBOARD</h1>
-        <div class="sub" id="lbl-meta">Broker: wss://x7710b0e.ala.asia-southeast1.emqxsl.com:8084/mqtt | Last Update: -</div>
+        <div class="meta">Worker: https://synmatic-iot.ranggadanang.workers.dev | Last Update: <span id="lastUpdate">-</span></div>
       </div>
       <div class="controls">
-        <span class="badge" id="badge-mqtt">● MQTT: Disconnected</span>
-        <span class="badge" id="badge-unit">● UNIT: OFFLINE</span>
-        <select id="sel-device" title="Pilih Unit Lift">
-          <option value="LIFT-01">LIFT-01</option>
-          <option value="LIFT-02">LIFT-02</option>
-        </select>
-        <button class="secondary" id="btn-toggle-cfg">Pengaturan</button>
-        <button id="btn-reconnect">Hubungkan</button>
-        <button class="secondary" id="btn-logout">Keluar</button>
+        <span class="pill ok" id="apiPill"><i class="dot"></i> API: Connected</span>
+        <span class="pill err" id="unitPill"><i class="dot"></i> ESP: OFFLINE</span>
+        <span class="pill err" id="busPill"><i class="dot"></i> BUS: NO REPLY</span>
+        <select id="deviceSelect"><option value="LIFT-PSA" selected>LIFT-PSA</option></select>
+        <button id="settingsBtn" type="button">Pengaturan</button>
+        <button id="connectBtn" class="primary active" type="button">Hubungkan</button>
+        <button id="logoutBtn" class="danger" type="button">Keluar</button>
       </div>
-    </div>
+    </header>
 
-    <div class="cfg-panel" id="cfg-panel">
-      <span class="muted">Sheet Webhook URL (Terkunci): <code>https://script.google.com/macros/s/AKfycbwUpzVkohaPsa3S4MUvjiCyNvp0z_UT443xOmEQMhlIRaV0D5b91GhjWPf6HGo5ZUBA_A/exec</code></span>
-    </div>
-
-    <div class="grid-3">
-      <!-- 1. LIVE STATUS -->
-      <div class="card">
-        <div class="card-title">
-          <span>1. Live Status (0x6000)</span>
-          <span class="muted" id="live-ts">--:--:--</span>
+    <main class="container">
+      <section class="grid-3">
+        <div class="card">
+          <div class="card-head">1. LIVE STATUS (0X6000) <span class="sub">POLL 10s</span></div>
+          <div class="idle-box">
+            <div class="floor-led" id="ledFloor">--</div>
+            <div>
+              <div style="font-size:16px;font-weight:800" id="liveState">Idle</div>
+              <div class="sub" id="liveSub">Menunggu data event...</div>
+              <span class="tag off" id="liveMode" style="margin-top:4px;display:inline-block">MODE: -</span>
+            </div>
+          </div>
+          <div class="kv"><span>Kecepatan</span><b id="liveSpeed">0.000 m/s</b></div>
+          <div class="kv"><span>Posisi Tinggi</span><b id="livePos">0.00 m</b></div>
+          <div class="kv"><span>Transisi Terakhir</span><b id="liveTrans">-</b></div>
+          <div class="kv"><span>Total Event (100)</span><b id="liveTotal">0</b></div>
         </div>
-        <div class="floor-box">
-          <div class="floor-num" id="val-floor">--</div>
+
+        <div class="card">
+          <div class="card-head">2. BATERAI &amp; ARD (0X6E00) <span class="sub">TELEMETRI OPSIONAL</span></div>
+          <div class="bat-big"><div class="pct" id="batPct">-- %</div><span class="sub" id="batSoh">SOH: --%</span></div>
+          <div class="bar"><i id="batBar"></i></div>
+          <div class="kv"><span>Tegangan / Arus Bat</span><b id="batVoltCurr">0.0 V / 0.00 A</b></div>
+          <div class="kv"><span>Tegangan Charger</span><b id="chgVolt">0.0 V (Idle)</b></div>
+          <div class="kv"><span>WA Delivery Terakhir</span><b id="lastWa">-</b></div>
+          <div class="kv"><span>Fault / Recovery</span><b id="countsFr">0 / 0</b></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">3. SINYAL, FAULT &amp; FIRMWARE <span class="sub" id="fwUnit">LIFT-PSA</span></div>
+          <div class="sig-grid">
+            <div class="sig"><span>Safety</span><span class="tag ok" id="sigSafety">OK</span></div>
+            <div class="sig"><span>Door Lock</span><span class="tag ok" id="sigDoorLock">OK</span></div>
+            <div class="sig"><span>Maint Mode</span><span class="tag off" id="sigMaint">OFF</span></div>
+            <div class="sig"><span>Charger</span><span class="tag off" id="sigCharger">IDLE</span></div>
+          </div>
+          <div class="fault-banner" id="faultBanner">
+            <div style="font-weight:800" id="faultTitle">NO FAULT (0)</div>
+            <div class="sub" id="faultDesc">Menunggu data telemetri...</div>
+          </div>
+          <div class="kv"><span>Backend</span><b>Worker HMAC + Supabase</b></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span>4. GRAFIK TREN HISTORIS</span>
+          <div class="legend">
+            <span><i style="background:#16a34a"></i>Severity</span>
+            <span><i style="background:#ea580c"></i>Fault Code</span>
+            <span><i style="background:#d97706"></i>WA Sent</span>
+            <span class="sub" id="chartMeta">UNIT: LIFT-PSA (0 SAMPEL)</span>
+          </div>
+        </div>
+        <canvas id="trendCanvas" width="1400" height="210"></canvas>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span>5. REPLAY SYSTEM EVENT LOG &amp; SIMULASI ANIMASI LIFT</span>
+          <span class="pill" id="stepPill">STEP 0 / 0</span>
+        </div>
+        <div class="replay-bar">
+          <input id="dateFilter" type="date" />
+          <button id="allDateBtn" type="button">Semua Tgl</button>
+          <button id="playBtn" class="primary" type="button">▶ Play Replay</button>
+          <button id="prevBtn" type="button">⏮ Mundur</button>
+          <button id="nextBtn" type="button">⏭ Maju</button>
+          <button id="resetBtn" type="button">↺ Reset</button>
+          <input id="stepSlider" type="range" min="0" max="0" value="0" style="flex:1;min-width:160px" />
+          <select id="speedSelect">
+            <option value="1600">0.5x</option>
+            <option value="900" selected>1.0x</option>
+            <option value="400">2.0x</option>
+          </select>
+        </div>
+        <div class="replay-grid">
+          <div class="shaft-box">
+            <div class="floors"><span>L06</span><span>L05</span><span>L04</span><span>L03</span><span>L02</span><span>L01</span></div>
+            <div class="shaft-lane">
+              <div class="cabin" id="cabin"><div class="door l"></div><div class="door r"></div><div class="cabin-lbl" id="cabinLbl">L01</div></div>
+            </div>
+          </div>
           <div>
-            <div style="font-size:15px;font-weight:700;" id="val-dir">Idle</div>
-            <div style="font-size:12px;color:var(--muted);" id="val-run">Stopped</div>
-            <div class="mode-pill" id="val-mode">MODE: -</div>
-          </div>
-        </div>
-        <div class="kv-list">
-          <span class="kv-k">Kecepatan</span><span class="kv-v" id="val-spd">0.000 m/s</span>
-          <span class="kv-k">Posisi Tinggi</span><span class="kv-v" id="val-pos">0.00 m</span>
-          <span class="kv-k">Pintu Depan / Blkg</span><span class="kv-v" id="val-door">- / -</span>
-          <span class="kv-k">Beban Kabin</span><span class="kv-v" id="val-load">-</span>
-          <span class="kv-k">Total Trips / Jam</span><span class="kv-v" id="val-trips">0 / 0 h</span>
-        </div>
-      </div>
-
-      <!-- 2. BATERAI & ARD -->
-      <div class="card">
-        <div class="card-title">
-          <span>2. Baterai &amp; ARD (0x6E00)</span>
-          <span class="muted" id="val-chg-st">-</span>
-        </div>
-        <div style="display:flex;justify-content:space-between;align-items:baseline;">
-          <span style="font-size:32px;font-weight:800;font-family:Consolas,monospace;" id="val-bat-lvl">--%</span>
-          <span class="muted" id="val-bat-soh">SOH: --%</span>
-        </div>
-        <div class="progress-wrap"><div class="progress-bar" id="bar-bat"></div></div>
-        <div class="kv-list">
-          <span class="kv-k">Tegangan / Arus Bat</span><span class="kv-v" id="val-bat-va">0.0 V / 0.00 A</span>
-          <span class="kv-k">Suhu Baterai</span><span class="kv-v" id="val-bat-temp">0.00 °C</span>
-          <span class="kv-k">Siklus Baterai</span><span class="kv-v" id="val-bat-cyc">0</span>
-          <span class="kv-k">Charger (V / A)</span><span class="kv-v" id="val-chg-va">0.0 V / 0.000 A</span>
-          <span class="kv-k">Fault Chg / Bat</span><span class="kv-v" id="val-ard-flt">0 / 0</span>
-        </div>
-      </div>
-
-      <!-- 3. SIGNALS, FAULT & FIRMWARE -->
-      <div class="card">
-        <div class="card-title">
-          <span>3. Sinyal, Fault &amp; Firmware</span>
-          <span class="muted" id="val-maint">-</span>
-        </div>
-        <div class="sig-grid">
-          <div class="sig-item"><span>Safety</span><span class="pill-ok" id="sig-safety">OK</span></div>
-          <div class="sig-item"><span>Door Lock</span><span class="pill-ok" id="sig-lock">OK</span></div>
-          <div class="sig-item"><span>Maint Mode</span><span class="pill-ok" id="sig-maint">OFF</span></div>
-          <div class="sig-item"><span>Fire Alarm</span><span class="pill-ok" id="sig-fire">OFF</span></div>
-        </div>
-        <div class="fault-banner" id="fault-box">
-          <div style="font-weight:700;" id="val-fault-title">NO FAULT (0)</div>
-          <div class="muted" id="val-fault-sub" style="margin-top:3px;">Menunggu data telemetri dari broker...</div>
-        </div>
-        <div class="kv-list" style="margin-top:10px;">
-          <span class="kv-k">MCB / DRV / CTB</span><span class="kv-v" id="val-fw-boards">-</span>
-          <span class="kv-k">E-Tag Series / Ver</span><span class="kv-v" id="val-etag">-</span>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-bottom:14px;">
-      <div class="card-title">
-        <span>4. Grafik Tren Historis (Lantai, Kecepatan &amp; Tegangan Baterai)</span>
-        <span class="muted" id="chart-info">Menunggu sampel data...</span>
-      </div>
-      <div style="position:relative;height:220px;width:100%;">
-        <canvas id="trendChart"></canvas>
-      </div>
-    </div>
-
-    <!-- 7. REPLAY SYSTEM EVENT LOG & ANIMASI LIFT -->
-    <div class="card replay-card" id="replay-section">
-      <div class="card-title">
-        <span>5. Replay System Event Log &amp; Simulasi Animasi Lift</span>
-        <span class="replay-badge-step" id="replay-step-label">Step 0 / 0</span>
-      </div>
-
-      <div class="replay-controls">
-        <label class="muted" style="display:inline-flex;align-items:center;gap:6px;">
-          <span>Mulai Tanggal:</span>
-          <input id="replay-start-date" type="date" title="Pilih mulai dari tanggal berapa" />
-        </label>
-        <button class="secondary" id="btn-replay-clear-date" type="button" title="Tampilkan semua tanggal">Semua Tgl</button>
-        <button id="btn-replay-play" type="button">▶ Play Replay</button>
-        <button class="secondary" id="btn-replay-step-prev" type="button">⏮ Mundur</button>
-        <button class="secondary" id="btn-replay-step-next" type="button">⏭ Maju</button>
-        <button class="secondary" id="btn-replay-reset" type="button">↺ Reset</button>
-        <input id="replay-scrubber" type="range" min="0" max="0" value="0" aria-label="Timeline Replay Event Log" />
-        <select id="replay-speed" title="Kecepatan Replay">
-          <option value="1600">0.5x (Lambat)</option>
-          <option value="950" selected>1.0x (Normal)</option>
-          <option value="450">2.0x (Cepat)</option>
-        </select>
-      </div>
-
-      <div class="replay-grid">
-        <div class="shaft-stage">
-          <div class="shaft-header">
-            <span>SHAFT &amp; PINTU</span>
-            <span id="replay-door-badge" class="pill-ok">PINTU: CLOSED</span>
-          </div>
-          <div class="shaft-well">
-            <div class="shaft-floors" id="replay-shaft-floors"></div>
-            <div class="shaft-track">
-              <div class="shaft-cable"></div>
-              <div class="elevator-car" id="replay-car">
-                <div class="car-top-bar">
-                  <span id="replay-car-floor">LT --</span>
-                  <span class="car-dir-arrow" id="replay-car-dir">•</span>
-                </div>
-                <div class="car-door-bay" id="replay-door-bay">
-                  <div class="car-door-leaf left"></div>
-                  <div class="car-door-leaf right"></div>
-                </div>
-              </div>
+            <div class="mini-grid">
+              <div class="mini"><small>POSISI LANTAI</small><strong id="repFloor">Lantai 01 / 06</strong></div>
+              <div class="mini"><small>ARAH &amp; GERAK</small><strong id="repDir">-</strong></div>
+              <div class="mini"><small>STATUS PINTU</small><strong id="repDoor">Closed</strong></div>
+              <div class="mini"><small>MODE LIFT</small><strong id="repMode">-</strong></div>
+              <div class="mini"><small>KECEPATAN &amp; POS</small><strong id="repPos">0.000 m/s | 0.00 m</strong></div>
+              <div class="mini"><small>FAULT / SUBCODE</small><strong id="repCode" style="color:#b91c1c">-</strong></div>
+            </div>
+            <div class="diff-box">
+              <div style="font-weight:800" id="diffTitle">Menunggu event...</div>
+              <div class="sub" id="diffDesc">-</div>
             </div>
           </div>
-          <div class="shaft-header" style="margin-top:8px;margin-bottom:0;">
-            <span id="replay-ts-label">Waktu: -</span>
-            <span id="replay-cat-label" class="muted">-</span>
+        </div>
+      </section>
+
+      <section class="grid-2">
+        <div class="card">
+          <div class="card-head">6. RIWAYAT FAULT MAINBOARD (0XE000)</div>
+          <div class="table-wrap">
+            <table><thead><tr><th>Slot</th><th>Kode</th><th>Waktu</th><th>Keterangan</th></tr></thead><tbody id="faultHistoryBody"></tbody></table>
           </div>
         </div>
-
-        <div class="replay-telemetry-panel">
-          <div class="replay-var-grid">
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Posisi Lantai</div>
-              <div class="replay-var-val" id="rep-floor">--</div>
-            </div>
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Arah &amp; Gerak</div>
-              <div class="replay-var-val" id="rep-motion">Idle / Stopped</div>
-            </div>
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Status Pintu</div>
-              <div class="replay-var-val" id="rep-door">Closed</div>
-            </div>
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Mode Lift</div>
-              <div class="replay-var-val" id="rep-mode">-</div>
-            </div>
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Kecepatan &amp; Pos</div>
-              <div class="replay-var-val" id="rep-spd-pos">0.000 m/s | 0.00 m</div>
-            </div>
-            <div class="replay-var-box">
-              <div class="replay-var-lbl">Fault / Subcode</div>
-              <div class="replay-var-val" id="rep-fault">NO FAULT (0)</div>
+        <div class="card">
+          <div class="card-head">
+            <span>7. SYSTEM EVENT LOG</span>
+            <div class="controls">
+              <select id="catSelect">
+                <option value="ALL">Semua</option><option value="FAULT">FAULT</option>
+                <option value="RECOVERY">RECOVERY</option><option value="MOTION">MOTION</option><option value="INFO">INFO</option>
+              </select>
+              <button id="reloadBtn" type="button">Muat Ulang</button>
             </div>
           </div>
-
-          <div class="replay-event-banner" id="replay-event-banner">
-            <div style="font-weight:700;" id="rep-transition">Siap memutar ulang System Event Log</div>
-            <div class="muted" id="rep-details" style="margin-top:4px;">Klik Play Replay atau pilih baris event pada tabel System Event Log untuk mensimulasikan pergerakan naik/turun dan buka/tutup pintu lift.</div>
-          </div>
-
-          <div class="replay-hint" id="replay-source-hint">
-            Tip: Anda juga dapat mengklik langsung baris mana saja di tabel <strong>7. System Event Log</strong> untuk melompat ke langkah tersebut.
+          <div class="table-wrap">
+            <table><thead><tr><th>Waktu</th><th>Kategori</th><th>Perubahan Status</th><th>Keterangan &amp; WA</th></tr></thead><tbody id="eventLogBody"></tbody></table>
           </div>
         </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span>8. COMM STATUS (0X600D), LIGHT CURTAIN &amp; LOAD (0X6003), INPUT X1–X12 &amp; X25–X27 (0X6200–0X6201)</span>
+          <span class="sub" id="ioMeta">UPDATE TIAP HEARTBEAT</span>
+        </div>
+        <div class="grid-3" style="margin-bottom:10px">
+          <div class="mini"><small>FRONT DOOR LIGHT CURTAIN</small><strong id="lcFront">-</strong></div>
+          <div class="mini"><small>BACK DOOR LIGHT CURTAIN</small><strong id="lcBack">-</strong></div>
+          <div class="mini"><small>CAR LOAD / OVERLOAD</small><strong id="carLoad">-</strong></div>
+        </div>
+        <div class="comm-grid">
+          <div class="sig"><span>Driver</span><span class="tag off" id="commDriver">-</span></div>
+          <div class="sig"><span>Car Top</span><span class="tag off" id="commCarTop">-</span></div>
+          <div class="sig"><span>IoT</span><span class="tag off" id="commIot">-</span></div>
+          <div class="sig"><span>Charger</span><span class="tag off" id="commCharger">-</span></div>
+          <div class="sig"><span>BMS</span><span class="tag off" id="commBms">-</span></div>
+        </div>
+        <div class="io-grid" id="ioPinsGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <div class="backdrop" id="settingsModal">
+    <div class="modal">
+      <div class="card-head" style="margin:0"><span>PENGATURAN KONTAK WHATSAPP (ADMIN)</span><button id="closeModalBtn" type="button">Tutup</button></div>
+      <div class="controls">
+        <button id="loadContactsBtn" type="button" class="primary">Muat Kontak</button>
+        <span class="sub" id="adminMsg"></span>
       </div>
-    </div>
-
-
-    <div class="grid-2">
-      <!-- 4. FAULT HISTORY 10 SLOT -->
-      <div class="card">
-        <div class="card-title">
-          <span>6. Riwayat Fault Mainboard (0xE000)</span>
-          <span class="muted" id="hist-ts">-</span>
+      <form id="contactForm" class="form-grid">
+        <label>Device ID <input id="cDevice" value="LIFT-PSA" required /></label>
+        <label>Chat ID <input id="cChat" placeholder="6283893217921@c.us" required /></label>
+        <label>Cooldown (s) <input id="cCooldown" type="number" min="0" value="60" /></label>
+        <label class="chk"><input id="cEnabled" type="checkbox" checked /> Enabled</label>
+        <label class="chk"><input id="cFault" type="checkbox" checked /> Notify Fault</label>
+        <label class="chk"><input id="cRec" type="checkbox" checked /> Notify Recovery</label>
+        <div class="controls" style="grid-column:1/-1">
+          <button type="submit" class="primary">Simpan / Update</button>
+          <button id="delContactBtn" type="button" class="danger">Hapus</button>
         </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Slot</th>
-                <th>Kode</th>
-                <th>Waktu</th>
-                <th>Keterangan &amp; Solusi</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-hist">
-              <tr><td colspan="4" class="muted">Menunggu data .../fault_history...</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <!-- 5. SYSTEM EVENT LOG -->
-      <div class="card">
-        <div class="card-title">
-          <span>7. System Event Log (Google Sheets)</span>
-          <button class="secondary" id="btn-refresh-ev" style="padding:3px 8px;font-size:11px;">Muat Ulang</button>
-        </div>
-        <div class="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>Waktu</th>
-                <th>Kategori</th>
-                <th>Perubahan Status</th>
-                <th>Keterangan</th>
-              </tr>
-            </thead>
-            <tbody id="tbody-ev">
-              <tr><td colspan="4" class="muted">Memuat riwayat dari Google Sheets...</td></tr>
-            </tbody>
-          </table>
-        </div>
+      </form>
+      <div class="table-wrap" style="max-height:190px">
+        <table><thead><tr><th>Device</th><th>Chat ID</th><th>Enabled</th><th>Fault</th><th>Recovery</th><th>Cooldown</th></tr></thead><tbody id="contactsBody"></tbody></table>
       </div>
     </div>
   </div>
 
   <script>
-    // Konfigurasi Login Dashboard (ubah sesuai kebutuhan sebelum deploy)
-    const DASHBOARD_AUTH_USER = "admin";
-    const DASHBOARD_AUTH_PASS = "lift1234";
-    const AUTH_STORAGE_KEY  = "synmatic_dash_auth_ok";
+    const API_BASE = "https://synmatic-iot.ranggadanang.workers.dev";
+    const SESSION_KEY = "synmatic_session_token";
+    const OFFLINE_SEC = 150;
+    const BUS_STALE_SEC = 150;
 
-    // Konfigurasi Koneksi MQTT Broker (WSS)
-    const MQTT_WSS_HOST = "x7710b0e.ala.asia-southeast1.emqxsl.com";
-    const MQTT_WSS_PORT = "8084";
-    const MQTT_WSS_USER = "rangga1115";
-    const MQTT_WSS_PASS = "lembah34";
+    const PIN_LABELS = [
+      "X1", "X2", "X3", "X4", "X5", "X6", "X7", "X8", "X9", "X10", "X11", "X12",
+      "X25", "X26", "X27",
+    ];
 
-    const SHEET_WEBHOOK_URL = "https://script.google.com/macros/s/AKfycbwUpzVkohaPsa3S4MUvjiCyNvp0z_UT443xOmEQMhlIRaV0D5b91GhjWPf6HGo5ZUBA_A/exec";
-    const ONLINE_TIMEOUT_MS = 15000;
+    const $ = (id) => document.getElementById(id);
+    const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
+    const fmtCode = (f, s) => `E${String(Number(f ?? 0)).padStart(2, "0")}-${Number(s ?? 0)}`;
+    const getToken = () => sessionStorage.getItem(SESSION_KEY) || "";
+    const authHeaders = (extra = {}) => ({ ...extra, ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) });
 
-    const DOOR_MAP = { 0: "Unknown", 1: "Opening", 2: "Opened", 3: "Closing", 4: "Closed" };
-    const LOAD_MAP = { 0: "Light Load", 1: "Half Load", 2: "Full Load", 3: "Overload" };
-    const DIR_MAP  = { 0: "Idle", 1: "Up ▲", 2: "Down ▼" };
-    const MODE_MAP = {
-      0: "Inspection", 1: "Self-Learning", 2: "Re-leveling", 3: "Fire Return",
-      4: "Firefighter", 5: "FAULT", 6: "Driver", 7: "Normal", 8: "Locked",
-      9: "Parked", 10: "Return Leveling", 11: "Rescue", 15: "VIP Mode"
-    };
-    const CHG_MAP  = { 0: "Idle", 1: "Normal", 2: "Charging", 3: "Rescue Mode" };
-
-    let client = null;
-    let dashboardStarted = false;
-    let devicesSeen = new Set(["LIFT-01", "LIFT-02"]);
-    let activeDevice = "LIFT-01";
-    let stateByDev = {};
-    let eventsByDev = {};
-    let trendChart = null;
-    let historyByDev = {};
-
-    function getRequestedDeviceFromUrl() {
-      const params = new URLSearchParams(window.location.search);
-      const rawDev = params.get("dev") || params.get("device_id") || params.get("device") || "";
-      return rawDev.trim();
-    }
-
-    function setActiveDevice(dev, shouldRender = true) {
-      if (!dev) return;
-      registerDevice(dev);
-      activeDevice = dev;
-      const sel = document.getElementById("sel-device");
-      if (sel) sel.value = dev;
-      if (shouldRender && dashboardStarted) {
-        renderDashboard();
-        updateTrendChartUI();
-        loadEventLogsFromSheet(activeDevice);
-      }
-    }
-
-    function getSheetWebhookUrl() {
-      return SHEET_WEBHOOK_URL;
-    }
-
-    function ensureDevState(dev) {
-      if (!stateByDev[dev]) stateByDev[dev] = {};
-      if (!eventsByDev[dev]) eventsByDev[dev] = [];
-      return stateByDev[dev];
-    }
-
-    function registerDevice(dev) {
-      if (!dev) return;
-      if (!devicesSeen.has(dev)) {
-        devicesSeen.add(dev);
-        const sel = document.getElementById("sel-device");
-        const opt = document.createElement("option");
-        opt.value = dev;
-        opt.textContent = dev;
-        sel.appendChild(opt);
-      }
-    }
-
-    function setPill(el, isAlert, alertText, okText) {
-      el.textContent = isAlert ? alertText : okText;
-      el.className = isAlert ? "pill-bad" : "pill-ok";
-    }
-
-    function initTrendChart() {
-      if (trendChart) return;
-      const ctx = document.getElementById("trendChart").getContext("2d");
-      trendChart = new Chart(ctx, {
-        type: "line",
-        data: {
-          labels: [],
-          datasets: [
-            {
-              label: "Lantai",
-              data: [],
-              borderColor: "#73daca",
-              backgroundColor: "rgba(115, 218, 202, 0.12)",
-              tension: 0.25,
-              yAxisID: "yFloor"
-            },
-            {
-              label: "Kecepatan (m/s)",
-              data: [],
-              borderColor: "#7aa2f7",
-              backgroundColor: "rgba(122, 162, 247, 0.12)",
-              tension: 0.25,
-              yAxisID: "ySpeed"
-            },
-            {
-              label: "Baterai (V)",
-              data: [],
-              borderColor: "#e0af68",
-              backgroundColor: "rgba(224, 175, 104, 0.12)",
-              tension: 0.25,
-              yAxisID: "yVolt"
-            }
-          ]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          animation: false,
-          interaction: { mode: "index", intersect: false },
-          plugins: {
-            legend: { labels: { color: "#e6e8f2", font: { size: 11 } } }
-          },
-          scales: {
-            x: { ticks: { color: "#9aa0b8", maxTicksLimit: 12 }, grid: { color: "rgba(50,50,74,0.4)" } },
-            yFloor: {
-              type: "linear", position: "left",
-              title: { display: true, text: "Lantai", color: "#73daca", font: { size: 10 } },
-              ticks: { color: "#73daca", stepSize: 1 },
-              grid: { color: "rgba(50,50,74,0.4)" }
-            },
-            ySpeed: {
-              type: "linear", position: "right",
-              title: { display: true, text: "m/s & V", color: "#e0af68", font: { size: 10 } },
-              ticks: { color: "#e0af68" },
-              grid: { drawOnChartArea: false }
-            },
-            yVolt: { display: false }
-          }
-        }
+    const eventTime = (ev) => ev?.ts_event || ev?.timestamp || ev?.created_at || "";
+    function fmtTime(ev) {
+      const raw = eventTime(ev);
+      if (!raw) return "-";
+      const d = new Date(raw);
+      if (Number.isNaN(d.getTime())) return String(raw);
+      return d.toLocaleString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        year: "numeric", month: "2-digit", day: "2-digit",
+        hour: "2-digit", minute: "2-digit", second: "2-digit",
       });
     }
 
-    function pushTrendSample(dev) {
-      const st = ensureDevState(dev);
-      if (!st.live && !st.ard) return;
-      if (!historyByDev[dev]) historyByDev[dev] = [];
-      const nowLabel = new Date().toLocaleTimeString();
-      const floorVal = st.live ? Number(st.live.floor ?? 0) : null;
-      const spdVal = st.live ? Number(st.live.spd ?? 0) : null;
-      const voltVal = st.ard ? Number(st.ard.bat_volt ?? 0) : null;
+    let rawEvents = [];
+    let lastDeviceInfo = null;
+    let replayList = [];
+    let stepIndex = 0;
+    let playTimer = null;
+    let pollTimer = null;
+    let polling = false;
+    let followLatest = true;
+    let lastTopEventKey = "";
 
-      historyByDev[dev].push({ t: nowLabel, floor: floorVal, spd: spdVal, volt: voltVal });
-      if (historyByDev[dev].length > 40) {
-        historyByDev[dev].shift();
-      }
-      if (dev === activeDevice) {
-        updateTrendChartUI();
-      }
+    function extractFloorFromText(ev) {
+      const m = `${ev?.transition || ""} ${ev?.details || ""}`.match(/L(?:antai|t)?\s*0?([1-6])/i);
+      return m ? Number(m[1]) : 1;
     }
 
-    function updateTrendChartUI() {
-      if (!trendChart) return;
-      const rows = historyByDev[activeDevice] || [];
-      trendChart.data.labels = rows.map(r => r.t);
-      trendChart.data.datasets[0].data = rows.map(r => r.floor);
-      trendChart.data.datasets[1].data = rows.map(r => r.spd);
-      trendChart.data.datasets[2].data = rows.map(r => r.volt);
-      trendChart.update();
-      document.getElementById("chart-info").textContent = `Unit: ${activeDevice} (${rows.length}/40 sampel)`;
-    }
+    function getEventTelemetry(ev) {
+      const meta = ev?.meta && typeof ev.meta === "object" ? ev.meta : {};
+      const tel = meta.telemetry || {};
+      const sig = meta.signals || {};
+      const txt = `${ev?.transition || ""} ${ev?.details || ""}`;
 
-    async function loadEventLogsFromSheet(dev) {
-      const url = getSheetWebhookUrl();
-      if (!url) return;
-      try {
-        const res = await fetch(`${url}?device_id=${encodeURIComponent(dev)}`);
-        const data = await res.json();
-        if (data && Array.isArray(data.events)) {
-          eventsByDev[dev] = data.events.slice(0, 50);
-          rebuildReplayFrames(dev);
-          if (dev === activeDevice) {
-            renderDashboard();
-          }
-        }
-      } catch (err) {
-        console.error("Gagal memuat event log dari Google Sheets:", err);
-      }
-    }
+      const floorRaw = Number(tel.floor);
+      const floor = Number.isFinite(floorRaw) && floorRaw > 0 ? Math.min(6, Math.max(1, floorRaw)) : extractFloorFromText(ev);
 
-    function isDeviceOnline(st) {
-      if (!st || st.online !== "ONLINE") return false;
-      if (!st.lastSeenMs) return false;
-      return (Date.now() - st.lastSeenMs) <= ONLINE_TIMEOUT_MS;
-    }
+      const spdRaw = Number(tel.speed_mps);
+      const spdMatch = txt.match(/\bSpd\s+(-?\d+(?:\.\d+)?)\s*m\/s/i);
+      const speed = Number.isFinite(spdRaw) ? spdRaw : (spdMatch ? Number(spdMatch[1]) : 0);
 
-    function updateUnitBadge() {
-      if (!dashboardStarted) return;
-      const st = ensureDevState(activeDevice);
-      const unitBadge = document.getElementById("badge-unit");
-      const online = isDeviceOnline(st);
-      unitBadge.textContent = `● ${activeDevice.toUpperCase()}: ${online ? "ONLINE" : "OFFLINE"}`;
-      unitBadge.className = online ? "badge ok" : "badge";
-    }
+      const posRaw = Number(tel.pos_m);
+      const posMatch = txt.match(/\bPos\s+(-?\d+(?:\.\d+)?)\s*m/i);
+      const posM = Number.isFinite(posRaw) ? posRaw : (posMatch ? Number(posMatch[1]) : 0);
 
-    function renderDashboard() {
-      const st = ensureDevState(activeDevice);
-      updateUnitBadge();
+      const modeMatch = txt.match(/\bMode\s+([A-Za-z0-9 _-]+?)(?:\s*\||$)/i);
+      const liftMode = tel.lift_mode || (modeMatch ? modeMatch[1].trim() : "") || ev?.category || "-";
 
-      const live = st.live;
-      if (live) {
-        const floor = live.floor ?? 0;
-        const dir = live.direction ?? DIR_MAP[(live.car >> 1) & 0x03] ?? "Idle";
-        const running = live.running ?? (((live.car ?? 0) & 0x01) ? "Running" : "Stopped");
-        const modeName = live.mode_name ?? MODE_MAP[live.mode ?? 7] ?? `Mode_${live.mode}`;
-        const fCode = live.fault ?? 0;
-        const fSub = live.sub ?? 0;
+      const maintMatch = txt.match(/\bMaint\s*:\s*(ON|OFF)\b/i);
+      const maintMode = typeof sig.maint_mode === "boolean"
+        ? sig.maint_mode
+        : (maintMatch
+            ? maintMatch[1].toUpperCase() === "ON"
+            : /\b(inspect|inspection|learn|maint|maintenance)\b/i.test(`${liftMode} ${txt}`));
 
-        document.getElementById("val-floor").textContent = String(floor).padStart(2, "0");
-        document.getElementById("val-dir").textContent = dir;
-        document.getElementById("val-run").textContent = running;
+      const doorLockOk = typeof sig.door_lock === "boolean" ? sig.door_lock : true;
+      const safetyOk = typeof sig.safety_ok === "boolean" ? sig.safety_ok : (ev?.category !== "FAULT");
 
-        const modeEl = document.getElementById("val-mode");
-        modeEl.textContent = `MODE: ${String(modeName).toUpperCase()}`;
-        modeEl.className = fCode !== 0 ? "mode-pill fault" : "mode-pill";
+      const chgMatch = txt.match(/\bChg\s*:\s*(-?\d+(?:\.\d+)?)V\(([^)]+)\)/i);
+      const chgVolt = Number.isFinite(Number(tel.chg_volt_v)) ? Number(tel.chg_volt_v) : (chgMatch ? Number(chgMatch[1]) : 0);
+      const chgStatusLbl = tel.chg_status_lbl || (chgMatch ? chgMatch[2].trim() : "Idle");
 
-        document.getElementById("val-spd").textContent = `${Number(live.spd ?? 0).toFixed(3)} m/s`;
-        document.getElementById("val-pos").textContent = `${Number(live.pos ?? 0).toFixed(2)} m`;
-        const fDoor = live.front_door ?? DOOR_MAP[(live.car >> 3) & 0x07] ?? "-";
-        const bDoor = live.back_door ?? DOOR_MAP[(live.car >> 6) & 0x07] ?? "-";
-        document.getElementById("val-door").textContent = `${fDoor} / ${bDoor}`;
-        const loadTxt = live.load_status ?? LOAD_MAP[(live.car >> 14) & 0x03] ?? "-";
-        document.getElementById("val-load").textContent = loadTxt;
-        document.getElementById("val-trips").textContent = `${live.trips ?? 0} / ${live.hours ?? 0} h`;
-        document.getElementById("live-ts").textContent = live.ts || "";
+      const batPct = Number.isFinite(Number(tel.bat_pct)) ? Number(tel.bat_pct) : null;
+      const batVolt = Number.isFinite(Number(tel.bat_volt_v)) ? Number(tel.bat_volt_v) : 0;
+      const batCurr = Number.isFinite(Number(tel.bat_curr_a)) ? Number(tel.bat_curr_a) : 0;
+      const batSoh = Number.isFinite(Number(tel.bat_soh)) ? Number(tel.bat_soh) : null;
 
-        const safeOk = live.safety_ok ?? Boolean((live.sig ?? 1) & 1);
-        const lockOk = live.door_lock_ok ?? Boolean((live.sig ?? 2) & 2);
-        const maintAct = live.maint_active ?? Boolean((live.sig ?? 0) & 4);
-        const fireAct = live.fire_active ?? Boolean((live.sig ?? 0) & 8);
+      const ageMatch = txt.match(/\bage\s*:\s*(\d+)s\b/i);
+      const rxAgeSec = Number.isFinite(Number(tel.last_rx_age_s))
+        ? Number(tel.last_rx_age_s)
+        : (ageMatch ? Number(ageMatch[1]) : null);
 
-        setPill(document.getElementById("sig-safety"), !safeOk, "OPEN!", "CLOSED");
-        setPill(document.getElementById("sig-lock"), !lockOk, "OPEN!", "CLOSED");
-        setPill(document.getElementById("sig-maint"), maintAct, "ACTIVE", "NORMAL");
-        setPill(document.getElementById("sig-fire"), fireAct, "ACTIVE", "NORMAL");
+      let rs485Linked = null;
+      if (typeof tel.rs485_linked === "boolean") rs485Linked = tel.rs485_linked;
+      else if (/\bRS485:LINKED\b/i.test(txt)) rs485Linked = true;
+      else if (/\bRS485:NO_REPLY\b/i.test(txt)) rs485Linked = false;
 
-        const fBox = document.getElementById("fault-box");
-        const fTitle = document.getElementById("val-fault-title");
-        const fSubEl = document.getElementById("val-fault-sub");
-        if (fCode !== 0) {
-          fBox.className = "fault-banner alert";
-          fTitle.style.color = "var(--red)";
-          fTitle.textContent = `FAULT AKTIF: E${String(fCode).padStart(2, "0")}-${fSub}`;
-          fSubEl.textContent = `Kode gangguan ${fCode} (Subcode ${fSub}) terdeteksi pada unit ${activeDevice}.`;
-        } else {
-          fBox.className = "fault-banner";
-          fTitle.style.color = "var(--green)";
-          fTitle.textContent = "NO FAULT (0)";
-          fSubEl.textContent = "Sistem beroperasi normal tanpa gangguan.";
-        }
-      }
-
-      const ard = st.ard;
-      if (ard) {
-        const lvl = Number(ard.level ?? 0);
-        const bar = document.getElementById("bar-bat");
-        document.getElementById("val-bat-lvl").textContent = `${lvl}%`;
-        document.getElementById("val-bat-soh").textContent = `SOH: ${ard.health ?? 100}%`;
-        bar.style.width = `${Math.max(0, Math.min(100, lvl))}%`;
-        bar.style.background = lvl > 50 ? "var(--green)" : (lvl > 25 ? "var(--yellow)" : "var(--red)");
-
-        document.getElementById("val-chg-st").textContent = ard.chg_status ?? CHG_MAP[ard.chg_st] ?? "-";
-        document.getElementById("val-bat-va").textContent = `${Number(ard.bat_volt ?? 0).toFixed(1)} V / ${Number(ard.bat_curr ?? 0).toFixed(2)} A`;
-        document.getElementById("val-bat-temp").textContent = `${Number(ard.bat_temp ?? 0).toFixed(2)} °C`;
-        document.getElementById("val-bat-cyc").textContent = `${ard.cycles ?? 0}`;
-        document.getElementById("val-chg-va").textContent = `${Number(ard.chg_volt ?? 0).toFixed(1)} V / ${Number(ard.chg_curr ?? 0).toFixed(3)} A`;
-        document.getElementById("val-ard-flt").textContent = `${ard.chg_fault ?? 0} / ${ard.bat_fault ?? 0}`;
-      }
-
-      const sys = st.sys;
-      if (sys) {
-        const shortV = (s) => (s ? String(s).split(" ")[0] : "-");
-        document.getElementById("val-fw-boards").textContent = `${shortV(sys.mcb_major)} / ${shortV(sys.drv_major)} / ${shortV(sys.ctb_major)}`;
-        document.getElementById("val-etag").textContent = `${shortV(sys.etag_series)} | ${shortV(sys.etag_ver)}`;
-        document.getElementById("val-maint").textContent = sys.maint_days ? `Maint: ${sys.maint_days}` : "-";
-      }
-
-      const histTbody = document.getElementById("tbody-hist");
-      const hist = st.fault_history;
-      if (hist && Array.isArray(hist.records)) {
-        document.getElementById("hist-ts").textContent = hist.ts || "";
-        const filled = hist.records.filter(r => (r.fault_code ?? 0) !== 0);
-        if (filled.length === 0) {
-          histTbody.innerHTML = `<tr><td colspan="4" class="tag-ok">Tidak ada riwayat fault tersimpan pada 10 slot memori.</td></tr>`;
-        } else {
-          histTbody.innerHTML = filled.map(r => `
-            <tr>
-              <td>#${r.slot}</td>
-              <td class="tag-fault">E${String(r.fault_code).padStart(2,"0")}-${r.subcode}</td>
-              <td style="white-space:nowrap;">${r.date || ""} ${r.time || ""}</td>
-              <td>
-                <div style="font-weight:600;">${r.desc || "-"}</div>
-                <div class="muted">Solusi: ${r.solution || "-"}</div>
-              </td>
-            </tr>
-          `).join("");
-        }
-      }
-
-      const evTbody = document.getElementById("tbody-ev");
-      const evs = eventsByDev[activeDevice] || [];
-      if (evs.length === 0) {
-        evTbody.innerHTML = `<tr><td colspan="4" class="muted">Belum ada data log di Google Sheets untuk unit ${activeDevice}.</td></tr>`;
-      } else {
-        const sliced = evs.slice(0, 50);
-        const total = sliced.length;
-        evTbody.innerHTML = sliced.map((ev, i) => {
-          const catUpper = String(ev.category || "").toUpperCase();
-          const cls = catUpper === "FAULT"
-            ? "tag-fault"
-            : (catUpper === "RECOVERY" ? "tag-ok" : (catUpper === "MOTION" ? "tag-motion" : ""));
-          const stepIdx = total - 1 - i;
-          return `
-            <tr data-replay-idx="${stepIdx}" style="cursor:pointer;" title="Klik untuk replay langkah ini">
-              <td style="white-space:nowrap;">${String(ev.timestamp || "").trim()}</td>
-              <td class="${cls}">${ev.category || "-"}</td>
-              <td>${ev.transition || ev.event_name || "-"}</td>
-              <td>${ev.details || "-"}</td>
-            </tr>
-          `;
-        }).join("");
-        evTbody.querySelectorAll("tr[data-replay-idx]").forEach(tr => {
-          tr.addEventListener("click", () => {
-            stopReplay();
-            replayIndex = Number(tr.getAttribute("data-replay-idx")) || 0;
-            renderReplayFrame();
-          });
-        });
-      }
-    }
-
-    function connectMQTT() {
-      const url = `wss://${MQTT_WSS_HOST}:${MQTT_WSS_PORT}/mqtt`;
-
-      if (client) {
-        try { client.end(true); } catch (e) {}
-      }
-
-      const badge = document.getElementById("badge-mqtt");
-      badge.textContent = "● MQTT: Connecting...";
-      badge.className = "badge";
-      document.getElementById("lbl-meta").textContent = `Broker: ${url} | Last Update: ${new Date().toLocaleTimeString()}`;
-
-      const clientId = "WebDash-" + Math.random().toString(16).slice(2, 10);
-      client = mqtt.connect(url, {
-        clientId,
-        username: MQTT_WSS_USER || undefined,
-        password: MQTT_WSS_PASS || undefined,
-        clean: true,
-        reconnectPeriod: 4000
-      });
-
-      client.on("connect", () => {
-        badge.textContent = "● MQTT: Connected";
-        badge.className = "badge ok";
-        client.subscribe("synmatic/ace1000/#");
-      });
-
-      client.on("offline", () => {
-        badge.textContent = "● MQTT: Offline";
-        badge.className = "badge";
-      });
-
-      client.on("error", (err) => {
-        badge.textContent = `● MQTT Error: ${err.message || "TLS/Auth"}`;
-        badge.className = "badge";
-      });
-
-      client.on("message", (topic, messageBuf) => {
-        const parts = topic.split("/");
-        if (parts.length < 4 || parts[0] !== "synmatic" || parts[1] !== "ace1000") return;
-        const dev = parts[2];
-        const subtopic = parts.slice(3).join("/");
-        const isNewDev = !devicesSeen.has(dev);
-        registerDevice(dev);
-        if (isNewDev) {
-          loadEventLogsFromSheet(dev);
-        }
-        const st = ensureDevState(dev);
-        const rawText = messageBuf.toString();
-        const nowMs = Date.now();
-
-        if (subtopic === "online") {
-          const statusVal = rawText.trim();
-          st.online = statusVal;
-          if (statusVal === "ONLINE") {
-            st.lastSeenMs = nowMs;
-          } else {
-            st.lastSeenMs = 0;
-          }
-        } else {
-          st.lastSeenMs = nowMs;
-          try {
-            const data = JSON.parse(rawText);
-            if (subtopic === "live") {
-              st.live = data;
-            } else if (subtopic === "ard") {
-              st.ard = data;
-            } else if (subtopic === "sys") {
-              st.sys = data;
-            } else if (subtopic === "fault_history") {
-              st.fault_history = data;
-            } else if (subtopic === "event_log") {
-              loadEventLogsFromSheet(dev);
-            }
-          } catch (e) {}
-        }
-
-        if (subtopic === "live" || subtopic === "ard") {
-          pushTrendSample(dev);
-        }
-
-        document.getElementById("lbl-meta").textContent = `Broker: ${url} | Last Update: ${new Date().toLocaleTimeString()}`;
-        if (dev === activeDevice) {
-          renderDashboard();
-        }
-      });
-    }
-
-    function showDashboard() {
-      document.getElementById("login-wrap").style.display = "none";
-      document.getElementById("dashboard-container").style.display = "block";
-      dashboardStarted = true;
-
-      const urlDev = getRequestedDeviceFromUrl();
-      if (urlDev) {
-        setActiveDevice(urlDev, false);
-      }
-
-      initTrendChart();
-      renderDashboard();
-      updateTrendChartUI();
-      loadEventLogsFromSheet(activeDevice);
-      connectMQTT();
-    }
-
-    function showLogin() {
-      dashboardStarted = false;
-      if (client) {
-        try { client.end(true); } catch (e) {}
-        client = null;
-      }
-      document.getElementById("dashboard-container").style.display = "none";
-      document.getElementById("login-wrap").style.display = "flex";
-    }
-
-
-
-    document.getElementById("login-form").addEventListener("submit", (e) => {
-      e.preventDefault();
-      const u = document.getElementById("login-user").value.trim();
-      const p = document.getElementById("login-pass").value;
-      const errEl = document.getElementById("login-err");
-      if (u === DASHBOARD_AUTH_USER && p === DASHBOARD_AUTH_PASS) {
-        errEl.style.display = "none";
-        localStorage.setItem(AUTH_STORAGE_KEY, "1");
-        showDashboard();
-      } else {
-        errEl.style.display = "block";
-      }
-    });
-
-    document.getElementById("btn-logout").addEventListener("click", () => {
-      localStorage.removeItem(AUTH_STORAGE_KEY);
-      document.getElementById("login-pass").value = "";
-      showLogin();
-    });
-
-    document.getElementById("sel-device").addEventListener("change", (e) => {
-      stopReplay();
-      setActiveDevice(e.target.value, true);
-      rebuildReplayFrames(activeDevice);
-    });
-    document.getElementById("btn-replay-play").addEventListener("click", toggleReplayPlay);
-    document.getElementById("btn-replay-reset").addEventListener("click", () => {
-      stopReplay();
-      replayIndex = 0;
-      renderReplayFrame();
-    });
-    document.getElementById("btn-replay-step-prev").addEventListener("click", () => {
-      stopReplay();
-      replayIndex = Math.max(0, replayIndex - 1);
-      renderReplayFrame();
-    });
-    document.getElementById("btn-replay-step-next").addEventListener("click", () => {
-      stopReplay();
-      const frames = replayFramesByDev[activeDevice] || [];
-      replayIndex = Math.min(Math.max(0, frames.length - 1), replayIndex + 1);
-      renderReplayFrame();
-    });
-    document.getElementById("replay-scrubber").addEventListener("input", (e) => {
-      stopReplay();
-      replayIndex = Number(e.target.value) || 0;
-      renderReplayFrame();
-    });
-    document.getElementById("replay-speed").addEventListener("change", () => {
-      if (replayPlaying) startReplay();
-    });
-    document.getElementById("btn-reconnect").addEventListener("click", connectMQTT);
-
-    document.getElementById("btn-toggle-cfg").addEventListener("click", () => {
-      document.getElementById("cfg-panel").classList.toggle("open");
-    });
-    document.getElementById("btn-refresh-ev").addEventListener("click", () => {
-      loadEventLogsFromSheet(activeDevice);
-    });
-
-    setInterval(updateUnitBadge, 2000);
-
-    if (localStorage.getItem(AUTH_STORAGE_KEY) === "1") {
-      showDashboard();
-    } else {
-      showLogin();
-    }
-
-    // =========================================================
-    // 7. REPLAY SYSTEM EVENT LOG & ANIMASI LIFT (MAKS 6 LANTAI + PILIH TANGGAL)
-    // =========================================================
-    const MAX_LIFT_FLOORS = 6;
-    let replayFramesByDev = {};
-    let replayIndex = 0;
-    let replayTimer = null;
-    let replayPlaying = false;
-
-    function clampFloorToSix(flr) {
-      const n = Number(flr);
-      if (!Number.isFinite(n) || n < 1) return 1;
-      return Math.min(MAX_LIFT_FLOORS, Math.round(n));
-    }
-
-    function extractDateKeyFromTimestamp(tsStr) {
-      const s = String(tsStr || "").trim();
-      if (!s) return "";
-
-      // Format ISO / YYYY-MM-DD / YYYY/MM/DD
-      const isoMatch = s.match(/(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
-      if (isoMatch) {
-        const y = isoMatch[1];
-        const m = isoMatch[2].padStart(2, "0");
-        const d = isoMatch[3].padStart(2, "0");
-        return `${y}-${m}-${d}`;
-      }
-
-      // Format teks Inggris / JS Date seperti "Tue Dec 15 2026 12:17:58 GMT+0700 (Indochina Time)"
-      const months = {
-        jan: "01", feb: "02", mar: "03", apr: "04", may: "05", jun: "06",
-        jul: "07", aug: "08", sep: "09", oct: "10", nov: "11", dec: "12"
-      };
-      const monMatch = s.match(/\b([A-Za-z]{3})\s+(\d{1,2})\s+(\d{4})\b/);
-      if (monMatch) {
-        const m = months[monMatch[1].toLowerCase()];
-        const d = monMatch[2].padStart(2, "0");
-        const y = monMatch[3];
-        if (m) return `${y}-${m}-${d}`;
-      }
-
-      // Format DD-MM-YYYY atau DD/MM/YYYY
-      const dmyMatch = s.match(/(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
-      if (dmyMatch) {
-        const d = dmyMatch[1].padStart(2, "0");
-        const m = dmyMatch[2].padStart(2, "0");
-        const y = dmyMatch[3];
-        return `${y}-${m}-${d}`;
-      }
-
-      // Fallback via Date.parse jika format tanggal dikenali browser
-      const parsedMs = Date.parse(s);
-      if (!Number.isNaN(parsedMs)) {
-        const dt = new Date(parsedMs);
-        const y = String(dt.getFullYear());
-        const m = String(dt.getMonth() + 1).padStart(2, "0");
-        const d = String(dt.getDate()).padStart(2, "0");
-        return `${y}-${m}-${d}`;
-      }
-
-      return "";
-    }
-
-    function buildShaftFloorMarkers() {
-      const wrap = document.getElementById("replay-shaft-floors");
-      if (!wrap) return;
-      let html = "";
-      for (let f = MAX_LIFT_FLOORS; f >= 1; f--) {
-        html += `<div class="shaft-floor-tick" data-tick-floor="${f}"><span>L${String(f).padStart(2, "0")}</span><span>—</span></div>`;
-      }
-      wrap.innerHTML = html;
-    }
-
-    function parseReplayStepFromEvent(ev, prevFrame, dev) {
-      const cat = String(ev.category || "INFO").toUpperCase();
-      const trans = String(ev.transition || ev.event_name || "");
-      const details = String(ev.details || "");
-      const combined = `${trans} ${details}`;
-
-      let floor = prevFrame ? prevFrame.floor : 1;
-      let dir = "Idle";
-      let running = "Stopped";
-      let door = prevFrame ? prevFrame.door : "Closed";
-      let mode = prevFrame ? prevFrame.mode : "Normal";
-      let speed = 0.0;
-      let pos = prevFrame ? prevFrame.pos : 0.0;
-      let faultCode = Number(ev.fault_code ?? (prevFrame ? prevFrame.faultCode : 0)) || 0;
-      let subcode = Number(ev.subcode ?? (prevFrame ? prevFrame.subcode : 0)) || 0;
-
-      const ltMatches = [...combined.matchAll(/(?:Lt|Floor|Lantai)\s*0?(\d+)/gi)];
-      if (ltMatches.length >= 2) {
-        const fromF = clampFloorToSix(parseInt(ltMatches[0][1], 10));
-        const toF = clampFloorToSix(parseInt(ltMatches[1][1], 10));
-        if (toF > fromF) dir = "Up ▲";
-        else if (toF < fromF) dir = "Down ▼";
-        floor = toF;
-      } else if (ltMatches.length === 1) {
-        const targetF = clampFloorToSix(parseInt(ltMatches[0][1], 10));
-        if (prevFrame && targetF > prevFrame.floor) dir = "Up ▲";
-        else if (prevFrame && targetF < prevFrame.floor) dir = "Down ▼";
-        floor = targetF;
-      }
-
-      if (/\bUp\b|▲|Naik/i.test(combined)) dir = "Up ▲";
-      else if (/\bDown\b|▼|Turun/i.test(combined)) dir = "Down ▼";
-      else if (/\bIdle\b|Diam/i.test(combined) && ltMatches.length < 2) dir = "Idle";
-
-      if (/Running|Bergerak|Jalan/i.test(combined)) running = "Running";
-      else if (/Stopped|Berhenti|Idle/i.test(combined)) running = "Stopped";
-
-      if (/Door\s*Open|Buka\s*Pintu|Pintu\s*(Terbuka|Buka)|Opening/i.test(combined)) {
-        door = /Opening|Membuka/i.test(combined) ? "Opening" : "Opened";
-      } else if (/Door\s*Close|Tutup\s*Pintu|Pintu\s*(Tertutup|Tutup)|Closing/i.test(combined)) {
-        door = /Closing|Menutup/i.test(combined) ? "Closing" : "Closed";
-      } else if (dir !== "Idle" || running === "Running") {
-        door = "Closed";
-      } else if (cat === "MOTION" && dir === "Idle" && running === "Stopped") {
-        door = "Opened";
-      }
-
-      const modeMatch = combined.match(/Mode[:\s]+([A-Za-z0-9_-]+)/i);
-      if (modeMatch) {
-        mode = modeMatch[1];
-      } else if (cat === "FAULT") {
-        mode = "FAULT";
-      } else if (cat === "RECOVERY") {
-        mode = "Normal";
-      }
-
-      const spdMatch = combined.match(/Spd[:\s]+(-?\d+(?:\.\d+)?)\s*m\/s/i);
-      if (spdMatch) {
-        speed = parseFloat(spdMatch[1]);
-      } else if (dir !== "Idle" || running === "Running") {
-        speed = dir === "Down ▼" ? -0.85 : 0.85;
-      }
-
-      const posMatch = combined.match(/Pos[:\s]+(\d+(?:\.\d+)?)\s*m/i);
-      if (posMatch) {
-        pos = parseFloat(posMatch[1]);
-      } else {
-        pos = Math.max(0, (floor - 1) * 3.5);
-      }
-
-      const errMatch = combined.match(/\bE0?(\d+)[-:](\d+)\b/i);
-      if (errMatch) {
-        faultCode = parseInt(errMatch[1], 10);
-        subcode = parseInt(errMatch[2], 10);
-      } else if (cat === "RECOVERY" || (/pulih|normal/i.test(details) && cat !== "FAULT")) {
-        faultCode = 0;
-        subcode = 0;
-      }
-
-      const tsStr = String(ev.timestamp || "").trim() || "-";
       return {
-        dev,
-        ts: tsStr,
-        dateKey: extractDateKeyFromTimestamp(tsStr),
-        category: cat,
-        transition: trans || "-",
-        details: details || "-",
-        floor: clampFloorToSix(floor),
-        dir,
-        running,
-        door,
-        mode,
-        speed,
-        pos,
-        faultCode,
-        subcode
+        floor, speed, posM, liftMode, maintMode, doorLockOk, safetyOk,
+        chgVolt, chgStatusLbl, batPct, batVolt, batCurr, batSoh,
+        rs485Linked, rxAgeSec,
       };
     }
 
-    function rebuildReplayFrames(dev) {
-      stopReplay();
-      const rawEvents = eventsByDev[dev] || [];
-      const chrono = [...rawEvents].reverse();
-      const allFrames = [];
-      let prev = null;
-      for (const ev of chrono) {
-        const frame = parseReplayStepFromEvent(ev, prev, dev);
-        allFrames.push(frame);
-        prev = frame;
+    function renderCommAndIo(latest) {
+      const meta = latest?.meta && typeof latest.meta === "object" ? latest.meta : {};
+      const tel = meta.telemetry || {};
+      const car = tel.car_status || {};
+      const comm = tel.comm_status || {};
+      const io = tel.inputs || {};
+
+      $("lcFront").textContent = car.front_lc_lbl || "-";
+      $("lcBack").textContent  = car.back_lc_lbl || "-";
+      const isOverload = Boolean(car.overload || meta?.signals?.overload);
+      $("carLoad").textContent = car.load_lbl ? (isOverload ? `${car.load_lbl} (OVERLOAD)` : car.load_lbl) : "-";
+      $("carLoad").style.color = isOverload ? "#b91c1c" : "var(--text)";
+
+      const setComm = (id, ok) => {
+        const el = $(id);
+        if (!el) return;
+        el.textContent = ok ? "OK" : "DOWN";
+        el.className = `tag ${ok ? "ok" : "err"}`;
+      };
+      setComm("commDriver", Boolean(comm.driver_board));
+      setComm("commCarTop", Boolean(comm.car_top));
+      setComm("commIot", Boolean(comm.iot));
+      setComm("commCharger", Boolean(comm.charger));
+      setComm("commBms", Boolean(comm.battery_bms));
+
+      const mask = String(io.x1_x27 || "");
+      const grid = $("ioPinsGrid");
+      if (!grid) return;
+
+      let html = "";
+      for (let i = 0; i < PIN_LABELS.length; i++) {
+        const active = mask[i] === "1";
+        const stateText = active ? "NYALA" : "MATI";
+        html += `
+          <div class="io-pin ${active ? "on" : ""}" title="${PIN_LABELS[i]}: ${stateText}">
+            <span>${PIN_LABELS[i]}</span>
+            <span class="lamp-wrap" style="color:${active ? "#15803d" : "var(--muted)"}">
+              <i class="lamp ${active ? "on" : "off"}"></i>${stateText}
+            </span>
+          </div>`;
       }
-
-      const startDateVal = document.getElementById("replay-start-date")?.value || "";
-      const filteredFrames = startDateVal
-        ? allFrames.filter(f => f.dateKey && f.dateKey === startDateVal)
-        : allFrames;
-
-      replayFramesByDev[dev] = filteredFrames;
-
-      const scrubber = document.getElementById("replay-scrubber");
-      if (scrubber) {
-        scrubber.max = Math.max(0, filteredFrames.length - 1);
-        scrubber.value = 0;
-      }
-      replayIndex = 0;
-      renderReplayFrame();
+      grid.innerHTML = html;
+      $("ioMeta").textContent = latest ? `LAST: ${fmtTime(latest)}` : "UPDATE TIAP HEARTBEAT";
     }
 
-    function renderReplayFrame() {
-      const frames = replayFramesByDev[activeDevice] || [];
-      const stepLabel = document.getElementById("replay-step-label");
-      const scrubber = document.getElementById("replay-scrubber");
-      const car = document.getElementById("replay-car");
-      const doorBay = document.getElementById("replay-door-bay");
-      const doorBadge = document.getElementById("replay-door-badge");
-      const banner = document.getElementById("replay-event-banner");
-      const startDateVal = document.getElementById("replay-start-date")?.value || "";
+    function stopPlay() {
+      clearInterval(playTimer);
+      playTimer = null;
+      $("playBtn").textContent = "▶ Play Replay";
+    }
 
-      buildShaftFloorMarkers();
+    function startPoll() {
+      clearInterval(pollTimer);
+      polling = true;
+      $("connectBtn").classList.add("active");
+      $("connectBtn").textContent = "Hubungkan";
+      pollTimer = setInterval(fetchEvents, 10000);
+    }
 
-      if (!frames.length) {
-        if (stepLabel) stepLabel.textContent = "Step 0 / 0";
-        if (scrubber) { scrubber.max = 0; scrubber.value = 0; }
-        document.getElementById("rep-floor").textContent = "--";
-        document.getElementById("rep-motion").textContent = "Idle / Stopped";
-        document.getElementById("rep-door").textContent = "Closed";
-        document.getElementById("rep-mode").textContent = "-";
-        document.getElementById("rep-spd-pos").textContent = "0.000 m/s | 0.00 m";
-        document.getElementById("rep-fault").textContent = "NO FAULT (0)";
-        document.getElementById("rep-transition").textContent = startDateVal
-          ? `Tidak ada event log mulai tanggal ${startDateVal} untuk ${activeDevice}`
-          : `Belum ada event log untuk ${activeDevice}`;
-        document.getElementById("rep-details").textContent = startDateVal
-          ? "Coba pilih tanggal lebih awal atau klik 'Semua Tgl'."
-          : "Data akan muncul otomatis saat event log dimuat dari Google Sheets.";
-        document.getElementById("replay-ts-label").textContent = "Waktu: -";
-        document.getElementById("replay-cat-label").textContent = "-";
-        if (car) car.style.top = "153px";
+    function stopPoll() {
+      clearInterval(pollTimer);
+      pollTimer = null;
+      polling = false;
+      $("connectBtn").classList.remove("active");
+      $("connectBtn").textContent = "Putus";
+    }
+
+    function unlockApp() {
+      $("loginGate").classList.add("hidden");
+      $("appShell").style.display = "block";
+      followLatest = true;
+      fetchEvents();
+      startPoll();
+    }
+
+    function lockApp(msg = "") {
+      stopPlay();
+      stopPoll();
+      sessionStorage.removeItem(SESSION_KEY);
+      $("settingsModal").classList.remove("open");
+      $("appShell").style.display = "none";
+      $("loginGate").classList.remove("hidden");
+      $("loginPass").value = "";
+      $("loginErr").textContent = msg;
+    }
+
+    $("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errEl = $("loginErr");
+      errEl.textContent = "Memverifikasi...";
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: $("loginId").value.trim(),
+            password: $("loginPass").value,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok || !data.ok || !data.token) throw new Error(data.error || `HTTP ${res.status}`);
+        sessionStorage.setItem(SESSION_KEY, data.token);
+        errEl.textContent = "";
+        unlockApp();
+      } catch (ex) {
+        errEl.textContent = ex.message || "Login gagal.";
+      }
+    });
+
+    $("logoutBtn").addEventListener("click", () => lockApp(""));
+
+    function updateTopCards(events) {
+      const latest = events[0];
+      const dev = $("deviceSelect").value;
+      $("fwUnit").textContent = dev;
+      if (!latest) {
+        $("unitPill").className = "pill err";
+        $("unitPill").innerHTML = `<i class="dot"></i> ESP: NO DATA`;
+        $("busPill").className = "pill err";
+        $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
+        renderCommAndIo(null);
         return;
       }
 
-      if (replayIndex < 0) replayIndex = 0;
-      if (replayIndex >= frames.length) replayIndex = frames.length - 1;
+      const seenRaw = lastDeviceInfo?.last_seen_at || eventTime(latest);
+      const seenMs = seenRaw ? Date.parse(seenRaw) : NaN;
+      const espStaleSec = Number.isFinite(seenMs) ? (Date.now() - seenMs) / 1000 : Infinity;
+      const espOffline = espStaleSec > OFFLINE_SEC;
 
-      const f = frames[replayIndex];
-      const floorNum = clampFloorToSix(f.floor);
-
-      if (stepLabel) stepLabel.textContent = `Step ${replayIndex + 1} / ${frames.length}`;
-      if (scrubber) scrubber.value = String(replayIndex);
-
-      // Kalibrasi posisi vertikal untuk maksimal 6 lantai (L06 di atas, L01 di bawah)
-      const wellHeight = 225;
-      const carHeight = 62;
-      const pad = 10;
-      const usableRange = Math.max(20, wellHeight - carHeight - pad * 2);
-      const ratio = (floorNum - 1) / (MAX_LIFT_FLOORS - 1);
-      const topPx = pad + (1 - ratio) * usableRange;
-
-      if (car) {
-        car.style.top = `${Math.round(topPx)}px`;
-        car.className = f.faultCode !== 0 ? "elevator-car fault-car" : "elevator-car";
-      }
-
-      document.querySelectorAll(".shaft-floor-tick").forEach(el => {
-        const tf = Number(el.getAttribute("data-tick-floor"));
-        el.classList.toggle("active-tick", tf === floorNum);
-      });
-
-      document.getElementById("replay-car-floor").textContent = `LT ${String(floorNum).padStart(2, "0")}`;
-      document.getElementById("replay-car-dir").textContent =
-        f.dir.includes("Up") ? "▲" : (f.dir.includes("Down") ? "▼" : "■");
-
-      if (doorBay) {
-        doorBay.classList.remove("door-open", "door-moving");
-        if (/Open/i.test(f.door) && !/Close/i.test(f.door)) {
-          doorBay.classList.add("door-open");
-        } else if (/Opening|Closing/i.test(f.door)) {
-          doorBay.classList.add("door-moving");
-        }
-      }
-
-      if (doorBadge) {
-        const isOpen = /Open/i.test(f.door);
-        doorBadge.textContent = `PINTU: ${f.door.toUpperCase()}`;
-        doorBadge.className = isOpen ? "pill-bad" : "pill-ok";
-      }
-
-      document.getElementById("rep-floor").textContent = `Lantai ${String(floorNum).padStart(2, "0")} / 06`;
-      document.getElementById("rep-motion").textContent = `${f.dir} / ${f.running}`;
-      document.getElementById("rep-door").textContent = f.door;
-      document.getElementById("rep-mode").textContent = f.mode;
-      document.getElementById("rep-spd-pos").textContent = `${Number(f.speed).toFixed(3)} m/s | ${Number(f.pos).toFixed(2)} m`;
-
-      const faultEl = document.getElementById("rep-fault");
-      if (f.faultCode !== 0) {
-        faultEl.textContent = `E${String(f.faultCode).padStart(2, "0")}-${f.subcode}`;
-        faultEl.style.color = "var(--red)";
+      if (espOffline) {
+        $("unitPill").className = "pill err";
+        $("unitPill").innerHTML = `<i class="dot"></i> ESP: OFFLINE`;
       } else {
-        faultEl.textContent = "NO FAULT (0)";
-        faultEl.style.color = "var(--green)";
+        $("unitPill").className = "pill ok";
+        $("unitPill").innerHTML = `<i class="dot"></i> ESP: ONLINE`;
       }
 
-      document.getElementById("rep-transition").textContent = f.transition;
-      document.getElementById("rep-details").textContent = f.details;
-      document.getElementById("replay-ts-label").textContent = `Waktu: ${f.ts}`;
+      const t = getEventTelemetry(latest);
+      const evMs = Date.parse(eventTime(latest));
+      const evAgeSec = Number.isFinite(evMs) ? Math.max(0, (Date.now() - evMs) / 1000) : Infinity;
+      const busLinked = !espOffline && (t.rs485Linked === true) && (evAgeSec <= BUS_STALE_SEC);
 
-      const catEl = document.getElementById("replay-cat-label");
-      catEl.textContent = f.category;
-      catEl.className = f.category === "FAULT"
-        ? "tag-fault"
-        : (f.category === "RECOVERY" ? "tag-ok" : (f.category === "MOTION" ? "tag-motion" : "muted"));
-
-      if (banner) {
-        banner.className = "replay-event-banner" + (
-          f.category === "FAULT" ? " is-fault" : (f.category === "RECOVERY" ? " is-recovery" : "")
-        );
+      if (busLinked) {
+        $("busPill").className = "pill ok";
+        $("busPill").innerHTML = `<i class="dot"></i> BUS: LINKED`;
+      } else {
+        $("busPill").className = "pill err";
+        $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
       }
 
-      document.querySelectorAll("#tbody-ev tr[data-replay-idx]").forEach(tr => {
-        const idx = Number(tr.getAttribute("data-replay-idx"));
-        tr.style.outline = idx === replayIndex ? "1px solid var(--teal)" : "none";
-        tr.style.background = idx === replayIndex ? "rgba(115, 218, 202, 0.08)" : "";
+      const latestFaultEv = events.find((ev) => ev.category === "FAULT" || Number(ev.fault_code || 0) > 0);
+      const codeNum = Number(latest.fault_code || 0);
+      const modeIsFault = /^fault$/i.test(String(t.liftMode || ""));
+      const isFault = latest.category === "FAULT" || (modeIsFault && codeNum > 0);
+      const dispFault = codeNum > 0 ? codeNum : Number(latestFaultEv?.fault_code || 0);
+      const dispSub   = codeNum > 0 ? Number(latest.subcode || 0) : Number(latestFaultEv?.subcode || 0);
+
+      $("ledFloor").textContent = String(t.floor).padStart(2, "0");
+      $("liveState").textContent = !busLinked ? "No Reply" : (isFault ? "Fault" : (t.maintMode ? "Maintenance" : (latest.category || "Idle")));
+      $("liveSub").textContent = latest.details || "-";
+      $("liveMode").textContent = `MODE: ${t.liftMode}`;
+      $("liveMode").className = `tag ${isFault ? "err" : (t.maintMode ? "off" : "ok")}`;
+      $("liveSpeed").textContent = `${t.speed.toFixed(3)} m/s`;
+      $("livePos").textContent = `${t.posM.toFixed(2)} m`;
+      $("liveTrans").textContent = latest.transition || "-";
+      $("liveTotal").textContent = String(events.length);
+
+      if (t.batPct !== null) {
+        const clampedPct = Math.max(0, Math.min(100, t.batPct));
+        $("batPct").textContent = `${clampedPct} %`;
+        $("batBar").style.width = `${clampedPct}%`;
+      } else {
+        $("batPct").textContent = "-- %";
+        $("batBar").style.width = "0%";
+      }
+      $("batSoh").textContent = t.batSoh !== null ? `SOH: ${t.batSoh}%` : "SOH: --%";
+      $("batVoltCurr").textContent = `${t.batVolt.toFixed(1)} V / ${t.batCurr.toFixed(2)} A`;
+      $("chgVolt").textContent = `${t.chgVolt.toFixed(1)} V (${t.chgStatusLbl})`;
+
+      const faults = events.filter((ev) => ev.category === "FAULT").length;
+      const recs = events.filter((ev) => ev.category === "RECOVERY").length;
+      $("countsFr").textContent = `${faults} / ${recs}`;
+      $("lastWa").textContent = latest.wa_status || "-";
+
+      $("sigSafety").textContent = t.safetyOk ? "OK" : "FAULT";
+      $("sigSafety").className = `tag ${t.safetyOk ? "ok" : "err"}`;
+
+      $("sigDoorLock").textContent = t.doorLockOk ? "OK" : "OPEN";
+      $("sigDoorLock").className = `tag ${t.doorLockOk ? "ok" : "err"}`;
+
+      $("sigMaint").textContent = t.maintMode ? "ON" : "OFF";
+      $("sigMaint").className = `tag ${t.maintMode ? "err" : "off"}`;
+
+      const chgUpper = String(t.chgStatusLbl || "IDLE").toUpperCase();
+      $("sigCharger").textContent = chgUpper;
+      $("sigCharger").className = `tag ${chgUpper === "CHARGING" || chgUpper === "NORMAL" ? "ok" : "off"}`;
+
+      $("faultBanner").className = `fault-banner ${isFault ? "active" : ""}`;
+      $("faultTitle").textContent = isFault
+        ? (dispFault > 0 ? `FAULT ${fmtCode(dispFault, dispSub)}` : "FAULT (MODE FAULT)")
+        : "NO FAULT (0)";
+      $("faultDesc").textContent = latest.details || latestFaultEv?.details || "Sistem normal.";
+
+      renderCommAndIo(latest);
+    }
+
+    function drawChart(events) {
+      const canvas = $("trendCanvas");
+      const ctx = canvas.getContext("2d");
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const samples = [...events].slice(0, 40).reverse();
+      $("chartMeta").textContent = `UNIT: ${$("deviceSelect").value} (${samples.length} SAMPEL)`;
+      if (!samples.length) return;
+
+      const pad = { l: 42, r: 20, t: 16, b: 26 };
+      const pw = w - pad.l - pad.r;
+      const ph = h - pad.t - pad.b;
+
+      ctx.strokeStyle = "#fed7aa";
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.t + (ph * i) / 4;
+        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
+      }
+
+      const plot = (fn, color) => {
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        samples.forEach((ev, i) => {
+          const x = pad.l + (samples.length === 1 ? pw / 2 : (pw * i) / (samples.length - 1));
+          const y = pad.t + ph * (1 - Math.max(0, Math.min(1, fn(ev))));
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      };
+
+      plot((e) => e.category === "FAULT" ? 1 : (e.category === "RECOVERY" ? 0.5 : 0.25), "#16a34a");
+      plot((e) => Math.min(1, Number(e.fault_code || 0) / 100), "#ea580c");
+      plot((e) => e.wa_status === "SENT" ? 0.85 : 0.1, "#d97706");
+    }
+
+    function bindRowJump(tbody) {
+      tbody.querySelectorAll("tr[data-idx]").forEach((tr) => {
+        tr.addEventListener("click", () => {
+          const targetIdx = Number(tr.dataset.idx);
+          if (!Number.isNaN(targetIdx)) {
+            stopPlay();
+            followLatest = false;
+            stepIndex = targetIdx;
+            $("stepSlider").value = stepIndex;
+            renderReplay();
+          }
+        });
       });
     }
 
-    function stopReplay() {
-      replayPlaying = false;
-      if (replayTimer) {
-        clearInterval(replayTimer);
-        replayTimer = null;
-      }
-      const btn = document.getElementById("btn-replay-play");
-      if (btn) btn.textContent = "▶ Play Replay";
-    }
+    function applyReplayFilter() {
+      const dateVal = $("dateFilter").value;
+      const catVal = $("catSelect").value;
+      let list = [...rawEvents].reverse();
+      if (dateVal) list = list.filter((e) => String(eventTime(e)).startsWith(dateVal));
+      replayList = list;
 
-    function startReplay() {
-      const frames = replayFramesByDev[activeDevice] || [];
-      if (!frames.length) return;
-      stopReplay();
-      if (replayIndex >= frames.length - 1) {
-        replayIndex = 0;
+      const slider = $("stepSlider");
+      slider.max = Math.max(0, replayList.length - 1);
+      if (followLatest && !playTimer) {
+        stepIndex = Math.max(0, replayList.length - 1);
+      } else {
+        stepIndex = Math.min(stepIndex, Math.max(0, replayList.length - 1));
       }
-      replayPlaying = true;
-      const btn = document.getElementById("btn-replay-play");
-      if (btn) btn.textContent = "⏸ Pause";
-      renderReplayFrame();
+      slider.value = stepIndex;
+      renderReplay();
 
-      const delayMs = Number(document.getElementById("replay-speed")?.value || 950);
-      replayTimer = setInterval(() => {
-        const curFrames = replayFramesByDev[activeDevice] || [];
-        if (replayIndex < curFrames.length - 1) {
-          replayIndex++;
-          renderReplayFrame();
-        } else {
-          stopReplay();
+      const faultRows = [];
+      rawEvents.forEach((ev, rawIdx) => {
+        if (ev.category === "FAULT" || ev.category === "RECOVERY") {
+          const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
+          faultRows.push(
+            `<tr data-idx="${replayIdx}"><td>#${faultRows.length + 1}</td><td style="color:#b91c1c;font-weight:700">${esc(fmtCode(ev.fault_code, ev.subcode))}</td><td>${esc(fmtTime(ev))}</td><td>${esc(ev.details)}</td></tr>`
+          );
         }
-      }, delayMs);
+      });
+      const faultBody = $("faultHistoryBody");
+      faultBody.innerHTML = faultRows.join("") || `<tr><td colspan="4" class="sub">Belum ada riwayat fault.</td></tr>`;
+      bindRowJump(faultBody);
+
+      const logRows = [];
+      rawEvents.forEach((ev, rawIdx) => {
+        if (catVal === "ALL" || ev.category === catVal) {
+          const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
+          logRows.push(
+            `<tr data-idx="${replayIdx}"><td>${esc(fmtTime(ev))}</td><td><span class="tag ${ev.category === "FAULT" ? "err" : "ok"}">${esc(ev.category)}</span></td><td>${esc(ev.transition)}</td><td>${esc(ev.details)} <span class="sub">[WA: ${esc(ev.wa_status || "-")}]</span></td></tr>`
+          );
+        }
+      });
+      const logBody = $("eventLogBody");
+      logBody.innerHTML = logRows.join("") || `<tr><td colspan="4" class="sub">Belum ada event log.</td></tr>`;
+      bindRowJump(logBody);
     }
 
-    function toggleReplayPlay() {
-      if (replayPlaying) stopReplay();
-      else startReplay();
+    function renderReplay() {
+      const total = replayList.length;
+      $("stepPill").textContent = `STEP ${total ? stepIndex + 1 : 0} / ${total}`;
+      if (!total) return;
+
+      const ev = replayList[stepIndex];
+      const t = getEventTelemetry(ev);
+      const cabin = $("cabin");
+      cabin.style.bottom = `${((t.floor - 1) / 5) * 82}%`;
+      cabin.className = `cabin ${ev.category === "FAULT" ? "fault" : ""} ${ev.category === "RECOVERY" ? "open" : ""}`;
+      $("cabinLbl").textContent = `L${String(t.floor).padStart(2, "0")}`;
+      $("repFloor").textContent = `Lantai ${String(t.floor).padStart(2, "0")} / 06`;
+      $("repDir").textContent = ev.transition || "-";
+      $("repDoor").textContent = t.doorLockOk ? (ev.category === "RECOVERY" ? "Open" : "Closed") : "Unlocked";
+      $("repMode").textContent = t.liftMode;
+      $("repPos").textContent = `${t.speed.toFixed(3)} m/s | ${t.posM.toFixed(2)} m`;
+
+      const showCode = ev.category !== "INFO" || Number(ev.fault_code || 0) > 0;
+      $("repCode").textContent = showCode ? fmtCode(ev.fault_code, ev.subcode) : "-";
+      $("diffTitle").textContent = `${showCode ? fmtCode(ev.fault_code, ev.subcode) + " • " : ""}${ev.transition || "-"}`;
+      $("diffDesc").textContent = `${fmtTime(ev)} • ${ev.details || "-"} (WA: ${ev.wa_status || "-"})`;
     }
 
-    document.getElementById("replay-start-date")?.addEventListener("change", () => {
-      rebuildReplayFrames(activeDevice);
+    async function fetchEvents() {
+      if (!getToken()) {
+        lockApp("");
+        return;
+      }
+      const apiPill = $("apiPill");
+      try {
+        const dev = encodeURIComponent($("deviceSelect").value);
+        const res = await fetch(`${API_BASE}/api/v1/events?device_id=${dev}&limit=100`, {
+          headers: authHeaders(),
+        });
+        if (res.status === 401) {
+          lockApp("Sesi berakhir atau tidak valid, silakan login ulang.");
+          return;
+        }
+        const text = await res.text();
+        let data = {};
+        if (text) {
+          try { data = JSON.parse(text); } catch { throw new Error(`Respons bukan JSON (HTTP ${res.status})`); }
+        }
+        if (res.status >= 500) {
+          stopPoll();
+          throw new Error(data.error || `Events query failed (${res.status})`);
+        }
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const events = data.events || [];
+        lastDeviceInfo = data.device || null;
+        const topKey = events[0]
+          ? `${events[0].id ?? ""}|${eventTime(events[0])}|${events[0].category}|${events[0].transition}`
+          : "";
+        if (topKey && topKey !== lastTopEventKey) {
+          lastTopEventKey = topKey;
+          if (!playTimer) followLatest = true;
+        }
+
+        rawEvents = events;
+        apiPill.className = "pill ok";
+        apiPill.innerHTML = `<i class="dot"></i> API: Connected`;
+        $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" });
+        updateTopCards(rawEvents);
+        drawChart(rawEvents);
+        applyReplayFilter();
+      } catch (err) {
+        console.error("fetchEvents error:", err);
+        apiPill.className = "pill err";
+        apiPill.innerHTML = `<i class="dot"></i> API: ${esc(err.message || "Error")}`;
+      }
+    }
+
+    $("playBtn").addEventListener("click", () => {
+      if (playTimer) return stopPlay();
+      if (replayList.length < 2) return;
+      followLatest = false;
+      $("playBtn").textContent = "⏸ Pause";
+      playTimer = setInterval(() => {
+        if (stepIndex < replayList.length - 1) {
+          stepIndex++;
+          $("stepSlider").value = stepIndex;
+          renderReplay();
+        } else {
+          stopPlay();
+        }
+      }, Number($("speedSelect").value || 900));
     });
-    document.getElementById("btn-replay-clear-date")?.addEventListener("click", () => {
-      const dateInput = document.getElementById("replay-start-date");
-      if (dateInput) dateInput.value = "";
-      rebuildReplayFrames(activeDevice);
+
+    $("prevBtn").addEventListener("click", () => { stopPlay(); followLatest = false; stepIndex = Math.max(0, stepIndex - 1); $("stepSlider").value = stepIndex; renderReplay(); });
+    $("nextBtn").addEventListener("click", () => { stopPlay(); followLatest = false; stepIndex = Math.min(Math.max(0, replayList.length - 1), stepIndex + 1); $("stepSlider").value = stepIndex; renderReplay(); });
+    $("resetBtn").addEventListener("click", () => { stopPlay(); followLatest = true; stepIndex = Math.max(0, replayList.length - 1); $("stepSlider").value = stepIndex; renderReplay(); });
+    $("stepSlider").addEventListener("input", (e) => { stopPlay(); followLatest = false; stepIndex = Number(e.target.value); renderReplay(); });
+    $("dateFilter").addEventListener("change", applyReplayFilter);
+    $("allDateBtn").addEventListener("click", () => { $("dateFilter").value = ""; applyReplayFilter(); });
+    $("catSelect").addEventListener("change", applyReplayFilter);
+    $("reloadBtn").addEventListener("click", () => { followLatest = true; fetchEvents(); });
+    $("deviceSelect").addEventListener("change", () => { followLatest = true; lastTopEventKey = ""; fetchEvents(); });
+
+    $("connectBtn").addEventListener("click", () => {
+      if (polling) stopPoll();
+      else {
+        followLatest = true;
+        fetchEvents();
+        startPoll();
+      }
     });
+
+    $("settingsBtn").addEventListener("click", () => $("settingsModal").classList.add("open"));
+    $("closeModalBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
+
+    function fillContactForm(c) {
+      $("cDevice").value = c.device_id || "";
+      $("cChat").value = c.chat_id || "";
+      $("cCooldown").value = c.cooldown_sec ?? 60;
+      $("cEnabled").checked = Boolean(c.enabled);
+      $("cFault").checked = Boolean(c.notify_fault);
+      $("cRec").checked = Boolean(c.notify_recovery);
+    }
+
+    async function loadContacts() {
+      const msg = $("adminMsg");
+      msg.textContent = "Memuat...";
+      const res = await fetch(`${API_BASE}/api/v1/contacts`, { headers: authHeaders() });
+      if (res.status === 401) {
+        lockApp("Sesi berakhir, silakan login ulang.");
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok || !data.ok) {
+        msg.textContent = data.error || `HTTP ${res.status}`;
+        return;
+      }
+      const list = data.contacts || [];
+      const tbody = $("contactsBody");
+      tbody.innerHTML = "";
+      list.forEach((c) => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `<td>${esc(c.device_id)}</td><td>${esc(c.chat_id)}</td><td>${c.enabled ? "Ya" : "Tidak"}</td><td>${c.notify_fault ? "Ya" : "Tidak"}</td><td>${c.notify_recovery ? "Ya" : "Tidak"}</td><td>${esc(c.cooldown_sec)}s</td>`;
+        tr.addEventListener("click", () => fillContactForm(c));
+        tbody.appendChild(tr);
+      });
+      msg.textContent = "Kontak dimuat.";
+    }
+
+    $("loadContactsBtn").addEventListener("click", loadContacts);
+
+    $("contactForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const res = await fetch(`${API_BASE}/api/v1/contacts`, {
+        method: "POST",
+        headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({
+          device_id: $("cDevice").value.trim(),
+          chat_id: $("cChat").value.trim(),
+          cooldown_sec: Number($("cCooldown").value || 60),
+          enabled: $("cEnabled").checked,
+          notify_fault: $("cFault").checked,
+          notify_recovery: $("cRec").checked,
+        }),
+      });
+      if (res.status === 401) return lockApp("Sesi berakhir, silakan login ulang.");
+      const data = await res.json();
+      $("adminMsg").textContent = res.ok && data.ok ? "Tersimpan." : (data.error || "Gagal");
+      if (res.ok && data.ok) loadContacts();
+    });
+
+    $("delContactBtn").addEventListener("click", async () => {
+      const dev = encodeURIComponent($("cDevice").value.trim());
+      const chat = encodeURIComponent($("cChat").value.trim());
+      const query = chat ? `device_id=${dev}&chat_id=${chat}` : `device_id=${dev}`;
+      const res = await fetch(`${API_BASE}/api/v1/contacts?${query}`, {
+        method: "DELETE",
+        headers: authHeaders(),
+      });
+      if (res.status === 401) return lockApp("Sesi berakhir, silakan login ulang.");
+      const data = await res.json();
+      $("adminMsg").textContent = res.ok && data.ok ? "Dihapus." : (data.error || "Gagal");
+      if (res.ok && data.ok) loadContacts();
+    });
+
+    if (getToken()) unlockApp();
   </script>
 </body>
 </html>
