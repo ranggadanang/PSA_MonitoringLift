@@ -6,18 +6,9 @@
   <title>Synmatic ACE1000 Elevator IoT Dashboard</title>
   <style>
     :root {
-      --bg: #f8fafc;
-      --panel: #ffffff;
-      --panel-2: #fff7ed;
-      --border: #fed7aa;
-      --border-strong: #fb923c;
-      --text: #0f172a;
-      --muted: #64748b;
-      --accent: #ea580c;
-      --accent-hover: #c2410c;
-      --ok: #16a34a;
-      --warn: #d97706;
-      --err: #dc2626;
+      --bg: #f8fafc; --panel: #ffffff; --panel-2: #fff7ed; --border: #fed7aa;
+      --border-strong: #fb923c; --text: #0f172a; --muted: #64748b;
+      --accent: #ea580c; --accent-hover: #c2410c; --ok: #16a34a; --warn: #d97706; --err: #dc2626;
     }
     * { box-sizing: border-box; }
     body { margin: 0; background: var(--bg); color: var(--text); font-family: "Segoe UI", system-ui, sans-serif; font-size: 13px; }
@@ -26,7 +17,7 @@
     .login-card { width: min(380px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 22px; display: grid; gap: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08); }
     .login-err { color: var(--err); font-size: 12px; min-height: 16px; }
     .topbar { position: sticky; top: 0; z-index: 20; display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; background: rgba(255, 255, 255, 0.96); backdrop-filter: blur(6px); border-bottom: 2px solid var(--accent); padding: 10px 16px; box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05); }
-    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; color: var(--text); }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 800; }
     .meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2); color: var(--accent-hover); }
@@ -34,11 +25,9 @@
     .pill.err { border-color: rgba(220, 38, 38, 0.35); color: #b91c1c; background: rgba(220, 38, 38, 0.10); }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     select, input, button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
-    select:focus, input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 2px rgba(234, 88, 12, 0.15); }
-    button { cursor: pointer; font-weight: 600; transition: background .15s ease, border-color .15s ease; }
+    button { cursor: pointer; font-weight: 600; }
     button:hover { border-color: var(--accent); background: var(--panel-2); }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-    button.primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
     button.danger { background: rgba(220, 38, 38, 0.08); border-color: rgba(220, 38, 38, 0.4); color: #b91c1c; }
     button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
     .container { max-width: 1480px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
@@ -52,7 +41,7 @@
     .floor-led { width: 68px; height: 54px; border-radius: 7px; background: #fff7ed; border: 2px solid var(--accent); display: grid; place-items: center; font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 800; color: var(--accent-hover); }
     .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #fed7aa; font-size: 12px; }
     .kv:last-child { border-bottom: none; }
-    .kv b { font-family: ui-monospace, Consolas, monospace; color: var(--text); }
+    .kv b { font-family: ui-monospace, Consolas, monospace; }
     .bat-big { display: flex; justify-content: space-between; align-items: baseline; }
     .bat-big .pct { font-size: 28px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; color: var(--accent-hover); }
     .bar { height: 8px; border-radius: 999px; background: #ffedd5; border: 1px solid var(--border); overflow: hidden; margin: 8px 0 10px; }
@@ -90,11 +79,11 @@
     .door { flex: 1; background: rgba(251, 146, 60, 0.25); border-right: 1px solid rgba(234, 88, 12, 0.35); transition: transform .35s ease; }
     .cabin.open .door.l { transform: translateX(-65%); }
     .cabin.open .door.r { transform: translateX(65%); }
-    .cabin-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; color: var(--text); pointer-events: none; }
+    .cabin-lbl { position: absolute; inset: 0; display: grid; place-items: center; font-size: 10px; font-weight: 800; pointer-events: none; }
     .mini-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
     .mini { background: var(--panel-2); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: 7px; padding: 8px 10px; }
     .mini small { color: var(--muted); display: block; font-size: 10px; }
-    .mini strong { font-size: 13px; font-family: ui-monospace, Consolas, monospace; color: var(--text); }
+    .mini strong { font-size: 13px; font-family: ui-monospace, Consolas, monospace; }
     .diff-box { background: var(--panel-2); border: 1px solid var(--border-strong); border-radius: 7px; padding: 10px; }
     .table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
@@ -102,13 +91,14 @@
     th { position: sticky; top: 0; background: var(--panel-2); color: var(--accent-hover); font-size: 11px; border-bottom: 2px solid var(--border-strong); }
     tbody tr { cursor: pointer; }
     tbody tr:hover { background: #fff7ed; }
-    tbody tr.selected { background: rgba(234, 88, 12, 0.16); }
     .backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; place-items: center; z-index: 50; padding: 16px; }
     .backdrop.open { display: grid; }
-    .modal { width: min(760px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px; display: grid; gap: 12px; }
+    .modal { width: min(820px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-height: 92vh; overflow: auto; }
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
     .chk { flex-direction: row; align-items: center; color: var(--text); margin-top: 14px; }
+    .key-box { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; display: none; gap: 8px; align-items: center; justify-content: space-between; }
+    .key-box.open { display: flex; }
   </style>
 </head>
 <body>
@@ -290,11 +280,29 @@
 
   <div class="backdrop" id="settingsModal">
     <div class="modal">
-      <div class="card-head" style="margin:0"><span>PENGATURAN KONTAK WHATSAPP (ADMIN)</span><button id="closeModalBtn" type="button">Tutup</button></div>
+      <div class="card-head" style="margin:0"><span>PENGATURAN DEVICE &amp; KONTAK WHATSAPP (ADMIN)</span><button id="closeModalBtn" type="button">Tutup</button></div>
       <div class="controls">
+        <button id="loadDevicesBtn" type="button">Muat Device</button>
         <button id="loadContactsBtn" type="button" class="primary">Muat Kontak</button>
         <span class="sub" id="adminMsg"></span>
       </div>
+
+      <form id="deviceForm" class="form-grid">
+        <label>Device ID Baru / Rotasi <input id="dId" placeholder="LIFT-PSA-02" required /></label>
+        <label>Label Lift <input id="dLabel" placeholder="Lift Gedung B" /></label>
+        <label class="chk"><input id="dActive" type="checkbox" checked /> Active</label>
+        <div class="controls" style="grid-column:1/-1">
+          <button type="submit" class="primary">Simpan &amp; Generate Device Key</button>
+        </div>
+      </form>
+      <div class="key-box" id="generatedKeyBox">
+        <div>Device Key (salin ke AP ESP): <b id="generatedKeyVal">-</b></div>
+        <button type="button" id="copyKeyBtn">Salin</button>
+      </div>
+      <div class="table-wrap" style="max-height:140px">
+        <table><thead><tr><th>Device ID</th><th>Label</th><th>Active</th><th>Last Seen</th></tr></thead><tbody id="devicesBody"></tbody></table>
+      </div>
+
       <form id="contactForm" class="form-grid">
         <label>Device ID <input id="cDevice" value="LIFT-PSA" required /></label>
         <label>Chat ID <input id="cChat" placeholder="6283893217921@c.us" required /></label>
@@ -303,11 +311,11 @@
         <label class="chk"><input id="cFault" type="checkbox" checked /> Notify Fault</label>
         <label class="chk"><input id="cRec" type="checkbox" checked /> Notify Recovery</label>
         <div class="controls" style="grid-column:1/-1">
-          <button type="submit" class="primary">Simpan / Update</button>
-          <button id="delContactBtn" type="button" class="danger">Hapus</button>
+          <button type="submit" class="primary">Simpan / Update Kontak</button>
+          <button id="delContactBtn" type="button" class="danger">Hapus Kontak</button>
         </div>
       </form>
-      <div class="table-wrap" style="max-height:190px">
+      <div class="table-wrap" style="max-height:170px">
         <table><thead><tr><th>Device</th><th>Chat ID</th><th>Enabled</th><th>Fault</th><th>Recovery</th><th>Cooldown</th></tr></thead><tbody id="contactsBody"></tbody></table>
       </div>
     </div>
@@ -318,40 +326,25 @@
     const SESSION_KEY = "synmatic_session_token";
     const OFFLINE_SEC = 150;
     const BUS_STALE_SEC = 150;
-
-    const PIN_LABELS = [
-      "X1", "X2", "X3", "X4", "X5", "X6", "X7", "X8", "X9", "X10", "X11", "X12",
-      "X25", "X26", "X27",
-    ];
+    const PIN_LABELS = ["X1","X2","X3","X4","X5","X6","X7","X8","X9","X10","X11","X12","X25","X26","X27"];
 
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     const fmtCode = (f, s) => `E${String(Number(f ?? 0)).padStart(2, "0")}-${Number(s ?? 0)}`;
     const getToken = () => sessionStorage.getItem(SESSION_KEY) || "";
     const authHeaders = (extra = {}) => ({ ...extra, ...(getToken() ? { Authorization: `Bearer ${getToken()}` } : {}) });
-
     const eventTime = (ev) => ev?.ts_event || ev?.timestamp || ev?.created_at || "";
+
     function fmtTime(ev) {
       const raw = eventTime(ev);
       if (!raw) return "-";
       const d = new Date(raw);
       if (Number.isNaN(d.getTime())) return String(raw);
-      return d.toLocaleString("id-ID", {
-        timeZone: "Asia/Jakarta",
-        year: "numeric", month: "2-digit", day: "2-digit",
-        hour: "2-digit", minute: "2-digit", second: "2-digit",
-      });
+      return d.toLocaleString("id-ID", { timeZone: "Asia/Jakarta", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit" });
     }
 
-    let rawEvents = [];
-    let lastDeviceInfo = null;
-    let replayList = [];
-    let stepIndex = 0;
-    let playTimer = null;
-    let pollTimer = null;
-    let polling = false;
-    let followLatest = true;
-    let lastTopEventKey = "";
+    let rawEvents = [], lastDeviceInfo = null, replayList = [], stepIndex = 0;
+    let playTimer = null, pollTimer = null, polling = false, followLatest = true, lastTopEventKey = "";
 
     function extractFloorFromText(ev) {
       const m = `${ev?.transition || ""} ${ev?.details || ""}`.match(/L(?:antai|t)?\s*0?([1-6])/i);
@@ -360,167 +353,106 @@
 
     function getEventTelemetry(ev) {
       const meta = ev?.meta && typeof ev.meta === "object" ? ev.meta : {};
-      const tel = meta.telemetry || {};
-      const sig = meta.signals || {};
+      const tel = meta.telemetry || {}, sig = meta.signals || {};
       const txt = `${ev?.transition || ""} ${ev?.details || ""}`;
-
       const floorRaw = Number(tel.floor);
       const floor = Number.isFinite(floorRaw) && floorRaw > 0 ? Math.min(6, Math.max(1, floorRaw)) : extractFloorFromText(ev);
-
-      const spdRaw = Number(tel.speed_mps);
       const spdMatch = txt.match(/\bSpd\s+(-?\d+(?:\.\d+)?)\s*m\/s/i);
-      const speed = Number.isFinite(spdRaw) ? spdRaw : (spdMatch ? Number(spdMatch[1]) : 0);
-
-      const posRaw = Number(tel.pos_m);
+      const speed = Number.isFinite(Number(tel.speed_mps)) ? Number(tel.speed_mps) : (spdMatch ? Number(spdMatch[1]) : 0);
       const posMatch = txt.match(/\bPos\s+(-?\d+(?:\.\d+)?)\s*m/i);
-      const posM = Number.isFinite(posRaw) ? posRaw : (posMatch ? Number(posMatch[1]) : 0);
-
+      const posM = Number.isFinite(Number(tel.pos_m)) ? Number(tel.pos_m) : (posMatch ? Number(posMatch[1]) : 0);
       const modeMatch = txt.match(/\bMode\s+([A-Za-z0-9 _-]+?)(?:\s*\||$)/i);
       const liftMode = tel.lift_mode || (modeMatch ? modeMatch[1].trim() : "") || ev?.category || "-";
-
       const maintMatch = txt.match(/\bMaint\s*:\s*(ON|OFF)\b/i);
-      const maintMode = typeof sig.maint_mode === "boolean"
-        ? sig.maint_mode
-        : (maintMatch
-            ? maintMatch[1].toUpperCase() === "ON"
-            : /\b(inspect|inspection|learn|maint|maintenance)\b/i.test(`${liftMode} ${txt}`));
-
+      const maintMode = typeof sig.maint_mode === "boolean" ? sig.maint_mode : (maintMatch ? maintMatch[1].toUpperCase() === "ON" : /\b(inspect|inspection|learn|maint|maintenance)\b/i.test(`${liftMode} ${txt}`));
       const doorLockOk = typeof sig.door_lock === "boolean" ? sig.door_lock : true;
       const safetyOk = typeof sig.safety_ok === "boolean" ? sig.safety_ok : (ev?.category !== "FAULT");
-
       const chgMatch = txt.match(/\bChg\s*:\s*(-?\d+(?:\.\d+)?)V\(([^)]+)\)/i);
       const chgVolt = Number.isFinite(Number(tel.chg_volt_v)) ? Number(tel.chg_volt_v) : (chgMatch ? Number(chgMatch[1]) : 0);
       const chgStatusLbl = tel.chg_status_lbl || (chgMatch ? chgMatch[2].trim() : "Idle");
-
       const batPct = Number.isFinite(Number(tel.bat_pct)) ? Number(tel.bat_pct) : null;
       const batVolt = Number.isFinite(Number(tel.bat_volt_v)) ? Number(tel.bat_volt_v) : 0;
       const batCurr = Number.isFinite(Number(tel.bat_curr_a)) ? Number(tel.bat_curr_a) : 0;
       const batSoh = Number.isFinite(Number(tel.bat_soh)) ? Number(tel.bat_soh) : null;
-
-      const ageMatch = txt.match(/\bage\s*:\s*(\d+)s\b/i);
-      const rxAgeSec = Number.isFinite(Number(tel.last_rx_age_s))
-        ? Number(tel.last_rx_age_s)
-        : (ageMatch ? Number(ageMatch[1]) : null);
-
-      let rs485Linked = null;
-      if (typeof tel.rs485_linked === "boolean") rs485Linked = tel.rs485_linked;
-      else if (/\bRS485:LINKED\b/i.test(txt)) rs485Linked = true;
-      else if (/\bRS485:NO_REPLY\b/i.test(txt)) rs485Linked = false;
-
-      return {
-        floor, speed, posM, liftMode, maintMode, doorLockOk, safetyOk,
-        chgVolt, chgStatusLbl, batPct, batVolt, batCurr, batSoh,
-        rs485Linked, rxAgeSec,
-      };
+      let rs485Linked = typeof tel.rs485_linked === "boolean" ? tel.rs485_linked : (/\bRS485:LINKED\b/i.test(txt) ? true : (/\bRS485:NO_REPLY\b/i.test(txt) ? false : null));
+      return { floor, speed, posM, liftMode, maintMode, doorLockOk, safetyOk, chgVolt, chgStatusLbl, batPct, batVolt, batCurr, batSoh, rs485Linked };
     }
 
     function renderCommAndIo(latest) {
       const meta = latest?.meta && typeof latest.meta === "object" ? latest.meta : {};
-      const tel = meta.telemetry || {};
-      const car = tel.car_status || {};
-      const comm = tel.comm_status || {};
-      const io = tel.inputs || {};
-
+      const tel = meta.telemetry || {}, car = tel.car_status || {}, comm = tel.comm_status || {}, io = tel.inputs || {};
       $("lcFront").textContent = car.front_lc_lbl || "-";
-      $("lcBack").textContent  = car.back_lc_lbl || "-";
+      $("lcBack").textContent = car.back_lc_lbl || "-";
       const isOverload = Boolean(car.overload || meta?.signals?.overload);
       $("carLoad").textContent = car.load_lbl ? (isOverload ? `${car.load_lbl} (OVERLOAD)` : car.load_lbl) : "-";
       $("carLoad").style.color = isOverload ? "#b91c1c" : "var(--text)";
 
-      const setComm = (id, ok) => {
-        const el = $(id);
-        if (!el) return;
-        el.textContent = ok ? "OK" : "DOWN";
-        el.className = `tag ${ok ? "ok" : "err"}`;
-      };
-      setComm("commDriver", Boolean(comm.driver_board));
-      setComm("commCarTop", Boolean(comm.car_top));
-      setComm("commIot", Boolean(comm.iot));
-      setComm("commCharger", Boolean(comm.charger));
-      setComm("commBms", Boolean(comm.battery_bms));
+      const setComm = (id, ok) => { const el = $(id); if (!el) return; el.textContent = ok ? "OK" : "DOWN"; el.className = `tag ${ok ? "ok" : "err"}`; };
+      setComm("commDriver", Boolean(comm.driver_board)); setComm("commCarTop", Boolean(comm.car_top));
+      setComm("commIot", Boolean(comm.iot)); setComm("commCharger", Boolean(comm.charger)); setComm("commBms", Boolean(comm.battery_bms));
 
       const mask = String(io.x1_x27 || "");
       const grid = $("ioPinsGrid");
       if (!grid) return;
-
       let html = "";
       for (let i = 0; i < PIN_LABELS.length; i++) {
         const active = mask[i] === "1";
         const stateText = active ? "NYALA" : "MATI";
-        html += `
-          <div class="io-pin ${active ? "on" : ""}" title="${PIN_LABELS[i]}: ${stateText}">
-            <span>${PIN_LABELS[i]}</span>
-            <span class="lamp-wrap" style="color:${active ? "#15803d" : "var(--muted)"}">
-              <i class="lamp ${active ? "on" : "off"}"></i>${stateText}
-            </span>
-          </div>`;
+        html += `<div class="io-pin ${active ? "on" : ""}" title="${PIN_LABELS[i]}: ${stateText}"><span>${PIN_LABELS[i]}</span><span class="lamp-wrap" style="color:${active ? "#15803d" : "var(--muted)"}"><i class="lamp ${active ? "on" : "off"}"></i>${stateText}</span></div>`;
       }
       grid.innerHTML = html;
       $("ioMeta").textContent = latest ? `LAST: ${fmtTime(latest)}` : "UPDATE TIAP HEARTBEAT";
     }
 
-    function stopPlay() {
-      clearInterval(playTimer);
-      playTimer = null;
-      $("playBtn").textContent = "▶ Play Replay";
-    }
-
-    function startPoll() {
-      clearInterval(pollTimer);
-      polling = true;
-      $("connectBtn").classList.add("active");
-      $("connectBtn").textContent = "Hubungkan";
-      pollTimer = setInterval(fetchEvents, 10000);
-    }
-
-    function stopPoll() {
-      clearInterval(pollTimer);
-      pollTimer = null;
-      polling = false;
-      $("connectBtn").classList.remove("active");
-      $("connectBtn").textContent = "Putus";
-    }
+    function stopPlay() { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "▶ Play Replay"; }
+    function startPoll() { clearInterval(pollTimer); polling = true; $("connectBtn").classList.add("active"); $("connectBtn").textContent = "Hubungkan"; pollTimer = setInterval(fetchEvents, 10000); }
+    function stopPoll() { clearInterval(pollTimer); pollTimer = null; polling = false; $("connectBtn").classList.remove("active"); $("connectBtn").textContent = "Putus"; }
 
     function unlockApp() {
       $("loginGate").classList.add("hidden");
       $("appShell").style.display = "block";
       followLatest = true;
+      fetchDeviceOptions();
       fetchEvents();
       startPoll();
     }
 
     function lockApp(msg = "") {
-      stopPlay();
-      stopPoll();
-      sessionStorage.removeItem(SESSION_KEY);
-      $("settingsModal").classList.remove("open");
-      $("appShell").style.display = "none";
-      $("loginGate").classList.remove("hidden");
-      $("loginPass").value = "";
-      $("loginErr").textContent = msg;
+      stopPlay(); stopPoll(); sessionStorage.removeItem(SESSION_KEY);
+      $("settingsModal").classList.remove("open"); $("appShell").style.display = "none";
+      $("loginGate").classList.remove("hidden"); $("loginPass").value = ""; $("loginErr").textContent = msg;
+    }
+
+    async function fetchDeviceOptions() {
+      if (!getToken()) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices`, { headers: authHeaders() });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = (data.devices || []).filter((d) => d.active !== false);
+        const sel = $("deviceSelect");
+        const current = sel.value || "LIFT-PSA";
+        if (list.length) {
+          sel.innerHTML = list.map((d) => `<option value="${esc(d.device_id)}">${esc(d.label ? `${d.device_id} (${d.label})` : d.device_id)}</option>`).join("");
+          sel.value = list.some((d) => d.device_id === current) ? current : list[0].device_id;
+        }
+      } catch {}
     }
 
     $("loginForm").addEventListener("submit", async (e) => {
       e.preventDefault();
-      const errEl = $("loginErr");
-      errEl.textContent = "Memverifikasi...";
+      $("loginErr").textContent = "Memverifikasi...";
       try {
         const res = await fetch(`${API_BASE}/api/v1/auth/login`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: $("loginId").value.trim(),
-            password: $("loginPass").value,
-          }),
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: $("loginId").value.trim(), password: $("loginPass").value }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok || !data.token) throw new Error(data.error || `HTTP ${res.status}`);
         sessionStorage.setItem(SESSION_KEY, data.token);
-        errEl.textContent = "";
+        $("loginErr").textContent = "";
         unlockApp();
-      } catch (ex) {
-        errEl.textContent = ex.message || "Login gagal.";
-      }
+      } catch (ex) { $("loginErr").textContent = ex.message || "Login gagal."; }
     });
 
     $("logoutBtn").addEventListener("click", () => lockApp(""));
@@ -530,46 +462,25 @@
       const dev = $("deviceSelect").value;
       $("fwUnit").textContent = dev;
       if (!latest) {
-        $("unitPill").className = "pill err";
-        $("unitPill").innerHTML = `<i class="dot"></i> ESP: NO DATA`;
-        $("busPill").className = "pill err";
-        $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
-        renderCommAndIo(null);
-        return;
+        $("unitPill").className = "pill err"; $("unitPill").innerHTML = `<i class="dot"></i> ESP: NO DATA`;
+        $("busPill").className = "pill err"; $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
+        renderCommAndIo(null); return;
       }
 
       const seenRaw = lastDeviceInfo?.last_seen_at || eventTime(latest);
-      const seenMs = seenRaw ? Date.parse(seenRaw) : NaN;
-      const espStaleSec = Number.isFinite(seenMs) ? (Date.now() - seenMs) / 1000 : Infinity;
-      const espOffline = espStaleSec > OFFLINE_SEC;
-
-      if (espOffline) {
-        $("unitPill").className = "pill err";
-        $("unitPill").innerHTML = `<i class="dot"></i> ESP: OFFLINE`;
-      } else {
-        $("unitPill").className = "pill ok";
-        $("unitPill").innerHTML = `<i class="dot"></i> ESP: ONLINE`;
-      }
+      const espOffline = (Date.now() - Date.parse(seenRaw || 0)) / 1000 > OFFLINE_SEC;
+      $("unitPill").className = `pill ${espOffline ? "err" : "ok"}`;
+      $("unitPill").innerHTML = `<i class="dot"></i> ESP: ${espOffline ? "OFFLINE" : "ONLINE"}`;
 
       const t = getEventTelemetry(latest);
-      const evMs = Date.parse(eventTime(latest));
-      const evAgeSec = Number.isFinite(evMs) ? Math.max(0, (Date.now() - evMs) / 1000) : Infinity;
-      const busLinked = !espOffline && (t.rs485Linked === true) && (evAgeSec <= BUS_STALE_SEC);
-
-      if (busLinked) {
-        $("busPill").className = "pill ok";
-        $("busPill").innerHTML = `<i class="dot"></i> BUS: LINKED`;
-      } else {
-        $("busPill").className = "pill err";
-        $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
-      }
+      const evAgeSec = Math.max(0, (Date.now() - Date.parse(eventTime(latest) || 0)) / 1000);
+      const busLinked = !espOffline && t.rs485Linked === true && evAgeSec <= BUS_STALE_SEC;
+      $("busPill").className = `pill ${busLinked ? "ok" : "err"}`;
+      $("busPill").innerHTML = `<i class="dot"></i> BUS: ${busLinked ? "LINKED" : "NO REPLY"}`;
 
       const latestFaultEv = events.find((ev) => ev.category === "FAULT" || Number(ev.fault_code || 0) > 0);
       const codeNum = Number(latest.fault_code || 0);
-      const modeIsFault = /^fault$/i.test(String(t.liftMode || ""));
-      const isFault = latest.category === "FAULT" || (modeIsFault && codeNum > 0);
-      const dispFault = codeNum > 0 ? codeNum : Number(latestFaultEv?.fault_code || 0);
-      const dispSub   = codeNum > 0 ? Number(latest.subcode || 0) : Number(latestFaultEv?.subcode || 0);
+      const isFault = latest.category === "FAULT" || (/^fault$/i.test(t.liftMode) && codeNum > 0);
 
       $("ledFloor").textContent = String(t.floor).padStart(2, "0");
       $("liveState").textContent = !busLinked ? "No Reply" : (isFault ? "Fault" : (t.maintMode ? "Maintenance" : (latest.category || "Idle")));
@@ -581,70 +492,38 @@
       $("liveTrans").textContent = latest.transition || "-";
       $("liveTotal").textContent = String(events.length);
 
-      if (t.batPct !== null) {
-        const clampedPct = Math.max(0, Math.min(100, t.batPct));
-        $("batPct").textContent = `${clampedPct} %`;
-        $("batBar").style.width = `${clampedPct}%`;
-      } else {
-        $("batPct").textContent = "-- %";
-        $("batBar").style.width = "0%";
-      }
+      if (t.batPct !== null) { const c = Math.max(0, Math.min(100, t.batPct)); $("batPct").textContent = `${c} %`; $("batBar").style.width = `${c}%`; }
+      else { $("batPct").textContent = "-- %"; $("batBar").style.width = "0%"; }
       $("batSoh").textContent = t.batSoh !== null ? `SOH: ${t.batSoh}%` : "SOH: --%";
       $("batVoltCurr").textContent = `${t.batVolt.toFixed(1)} V / ${t.batCurr.toFixed(2)} A`;
       $("chgVolt").textContent = `${t.chgVolt.toFixed(1)} V (${t.chgStatusLbl})`;
-
-      const faults = events.filter((ev) => ev.category === "FAULT").length;
-      const recs = events.filter((ev) => ev.category === "RECOVERY").length;
-      $("countsFr").textContent = `${faults} / ${recs}`;
+      $("countsFr").textContent = `${events.filter((e) => e.category === "FAULT").length} / ${events.filter((e) => e.category === "RECOVERY").length}`;
       $("lastWa").textContent = latest.wa_status || "-";
 
-      $("sigSafety").textContent = t.safetyOk ? "OK" : "FAULT";
-      $("sigSafety").className = `tag ${t.safetyOk ? "ok" : "err"}`;
-
-      $("sigDoorLock").textContent = t.doorLockOk ? "OK" : "OPEN";
-      $("sigDoorLock").className = `tag ${t.doorLockOk ? "ok" : "err"}`;
-
-      $("sigMaint").textContent = t.maintMode ? "ON" : "OFF";
-      $("sigMaint").className = `tag ${t.maintMode ? "err" : "off"}`;
-
+      $("sigSafety").textContent = t.safetyOk ? "OK" : "FAULT"; $("sigSafety").className = `tag ${t.safetyOk ? "ok" : "err"}`;
+      $("sigDoorLock").textContent = t.doorLockOk ? "OK" : "OPEN"; $("sigDoorLock").className = `tag ${t.doorLockOk ? "ok" : "err"}`;
+      $("sigMaint").textContent = t.maintMode ? "ON" : "OFF"; $("sigMaint").className = `tag ${t.maintMode ? "err" : "off"}`;
       const chgUpper = String(t.chgStatusLbl || "IDLE").toUpperCase();
-      $("sigCharger").textContent = chgUpper;
-      $("sigCharger").className = `tag ${chgUpper === "CHARGING" || chgUpper === "NORMAL" ? "ok" : "off"}`;
+      $("sigCharger").textContent = chgUpper; $("sigCharger").className = `tag ${chgUpper === "CHARGING" || chgUpper === "NORMAL" ? "ok" : "off"}`;
 
       $("faultBanner").className = `fault-banner ${isFault ? "active" : ""}`;
-      $("faultTitle").textContent = isFault
-        ? (dispFault > 0 ? `FAULT ${fmtCode(dispFault, dispSub)}` : "FAULT (MODE FAULT)")
-        : "NO FAULT (0)";
+      $("faultTitle").textContent = isFault ? `FAULT ${fmtCode(codeNum > 0 ? codeNum : latestFaultEv?.fault_code, codeNum > 0 ? latest.subcode : latestFaultEv?.subcode)}` : "NO FAULT (0)";
       $("faultDesc").textContent = latest.details || latestFaultEv?.details || "Sistem normal.";
-
       renderCommAndIo(latest);
     }
 
     function drawChart(events) {
-      const canvas = $("trendCanvas");
-      const ctx = canvas.getContext("2d");
-      const w = canvas.width;
-      const h = canvas.height;
+      const ctx = $("trendCanvas").getContext("2d");
+      const w = $("trendCanvas").width, h = $("trendCanvas").height;
       ctx.clearRect(0, 0, w, h);
-
       const samples = [...events].slice(0, 40).reverse();
       $("chartMeta").textContent = `UNIT: ${$("deviceSelect").value} (${samples.length} SAMPEL)`;
       if (!samples.length) return;
-
-      const pad = { l: 42, r: 20, t: 16, b: 26 };
-      const pw = w - pad.l - pad.r;
-      const ph = h - pad.t - pad.b;
-
+      const pad = { l: 42, r: 20, t: 16, b: 26 }, pw = w - pad.l - pad.r, ph = h - pad.t - pad.b;
       ctx.strokeStyle = "#fed7aa";
-      for (let i = 0; i <= 4; i++) {
-        const y = pad.t + (ph * i) / 4;
-        ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke();
-      }
-
+      for (let i = 0; i <= 4; i++) { const y = pad.t + (ph * i) / 4; ctx.beginPath(); ctx.moveTo(pad.l, y); ctx.lineTo(w - pad.r, y); ctx.stroke(); }
       const plot = (fn, color) => {
-        ctx.strokeStyle = color;
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
+        ctx.strokeStyle = color; ctx.lineWidth = 2.2; ctx.beginPath();
         samples.forEach((ev, i) => {
           const x = pad.l + (samples.length === 1 ? pw / 2 : (pw * i) / (samples.length - 1));
           const y = pad.t + ph * (1 - Math.max(0, Math.min(1, fn(ev))));
@@ -652,7 +531,6 @@
         });
         ctx.stroke();
       };
-
       plot((e) => e.category === "FAULT" ? 1 : (e.category === "RECOVERY" ? 0.5 : 0.25), "#16a34a");
       plot((e) => Math.min(1, Number(e.fault_code || 0) / 100), "#ea580c");
       plot((e) => e.wa_status === "SENT" ? 0.85 : 0.1, "#d97706");
@@ -662,31 +540,19 @@
       tbody.querySelectorAll("tr[data-idx]").forEach((tr) => {
         tr.addEventListener("click", () => {
           const targetIdx = Number(tr.dataset.idx);
-          if (!Number.isNaN(targetIdx)) {
-            stopPlay();
-            followLatest = false;
-            stepIndex = targetIdx;
-            $("stepSlider").value = stepIndex;
-            renderReplay();
-          }
+          if (!Number.isNaN(targetIdx)) { stopPlay(); followLatest = false; stepIndex = targetIdx; $("stepSlider").value = stepIndex; renderReplay(); }
         });
       });
     }
 
     function applyReplayFilter() {
-      const dateVal = $("dateFilter").value;
-      const catVal = $("catSelect").value;
+      const dateVal = $("dateFilter").value, catVal = $("catSelect").value;
       let list = [...rawEvents].reverse();
       if (dateVal) list = list.filter((e) => String(eventTime(e)).startsWith(dateVal));
       replayList = list;
-
       const slider = $("stepSlider");
       slider.max = Math.max(0, replayList.length - 1);
-      if (followLatest && !playTimer) {
-        stepIndex = Math.max(0, replayList.length - 1);
-      } else {
-        stepIndex = Math.min(stepIndex, Math.max(0, replayList.length - 1));
-      }
+      stepIndex = (followLatest && !playTimer) ? Math.max(0, replayList.length - 1) : Math.min(stepIndex, Math.max(0, replayList.length - 1));
       slider.value = stepIndex;
       renderReplay();
 
@@ -694,46 +560,36 @@
       rawEvents.forEach((ev, rawIdx) => {
         if (ev.category === "FAULT" || ev.category === "RECOVERY") {
           const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
-          faultRows.push(
-            `<tr data-idx="${replayIdx}"><td>#${faultRows.length + 1}</td><td style="color:#b91c1c;font-weight:700">${esc(fmtCode(ev.fault_code, ev.subcode))}</td><td>${esc(fmtTime(ev))}</td><td>${esc(ev.details)}</td></tr>`
-          );
+          faultRows.push(`<tr data-idx="${replayIdx}"><td>#${faultRows.length + 1}</td><td style="color:#b91c1c;font-weight:700">${esc(fmtCode(ev.fault_code, ev.subcode))}</td><td>${esc(fmtTime(ev))}</td><td>${esc(ev.details)}</td></tr>`);
         }
       });
-      const faultBody = $("faultHistoryBody");
-      faultBody.innerHTML = faultRows.join("") || `<tr><td colspan="4" class="sub">Belum ada riwayat fault.</td></tr>`;
-      bindRowJump(faultBody);
+      $("faultHistoryBody").innerHTML = faultRows.join("") || `<tr><td colspan="4" class="sub">Belum ada riwayat fault.</td></tr>`;
+      bindRowJump($("faultHistoryBody"));
 
       const logRows = [];
       rawEvents.forEach((ev, rawIdx) => {
         if (catVal === "ALL" || ev.category === catVal) {
           const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
-          logRows.push(
-            `<tr data-idx="${replayIdx}"><td>${esc(fmtTime(ev))}</td><td><span class="tag ${ev.category === "FAULT" ? "err" : "ok"}">${esc(ev.category)}</span></td><td>${esc(ev.transition)}</td><td>${esc(ev.details)} <span class="sub">[WA: ${esc(ev.wa_status || "-")}]</span></td></tr>`
-          );
+          logRows.push(`<tr data-idx="${replayIdx}"><td>${esc(fmtTime(ev))}</td><td><span class="tag ${ev.category === "FAULT" ? "err" : "ok"}">${esc(ev.category)}</span></td><td>${esc(ev.transition)}</td><td>${esc(ev.details)} <span class="sub">[WA: ${esc(ev.wa_status || "-")}]</span></td></tr>`);
         }
       });
-      const logBody = $("eventLogBody");
-      logBody.innerHTML = logRows.join("") || `<tr><td colspan="4" class="sub">Belum ada event log.</td></tr>`;
-      bindRowJump(logBody);
+      $("eventLogBody").innerHTML = logRows.join("") || `<tr><td colspan="4" class="sub">Belum ada event log.</td></tr>`;
+      bindRowJump($("eventLogBody"));
     }
 
     function renderReplay() {
       const total = replayList.length;
       $("stepPill").textContent = `STEP ${total ? stepIndex + 1 : 0} / ${total}`;
       if (!total) return;
-
-      const ev = replayList[stepIndex];
-      const t = getEventTelemetry(ev);
-      const cabin = $("cabin");
-      cabin.style.bottom = `${((t.floor - 1) / 5) * 82}%`;
-      cabin.className = `cabin ${ev.category === "FAULT" ? "fault" : ""} ${ev.category === "RECOVERY" ? "open" : ""}`;
+      const ev = replayList[stepIndex], t = getEventTelemetry(ev);
+      $("cabin").style.bottom = `${((t.floor - 1) / 5) * 82}%`;
+      $("cabin").className = `cabin ${ev.category === "FAULT" ? "fault" : ""} ${ev.category === "RECOVERY" ? "open" : ""}`;
       $("cabinLbl").textContent = `L${String(t.floor).padStart(2, "0")}`;
       $("repFloor").textContent = `Lantai ${String(t.floor).padStart(2, "0")} / 06`;
       $("repDir").textContent = ev.transition || "-";
       $("repDoor").textContent = t.doorLockOk ? (ev.category === "RECOVERY" ? "Open" : "Closed") : "Unlocked";
       $("repMode").textContent = t.liftMode;
       $("repPos").textContent = `${t.speed.toFixed(3)} m/s | ${t.posM.toFixed(2)} m`;
-
       const showCode = ev.category !== "INFO" || Number(ev.fault_code || 0) > 0;
       $("repCode").textContent = showCode ? fmtCode(ev.fault_code, ev.subcode) : "-";
       $("diffTitle").textContent = `${showCode ? fmtCode(ev.fault_code, ev.subcode) + " • " : ""}${ev.transition || "-"}`;
@@ -741,71 +597,33 @@
     }
 
     async function fetchEvents() {
-      if (!getToken()) {
-        lockApp("");
-        return;
-      }
-      const apiPill = $("apiPill");
+      if (!getToken()) return lockApp("");
       try {
-        const dev = encodeURIComponent($("deviceSelect").value);
-        const res = await fetch(`${API_BASE}/api/v1/events?device_id=${dev}&limit=100`, {
-          headers: authHeaders(),
-        });
-        if (res.status === 401) {
-          lockApp("Sesi berakhir atau tidak valid, silakan login ulang.");
-          return;
-        }
-        const text = await res.text();
-        let data = {};
-        if (text) {
-          try { data = JSON.parse(text); } catch { throw new Error(`Respons bukan JSON (HTTP ${res.status})`); }
-        }
-        if (res.status >= 500) {
-          stopPoll();
-          throw new Error(data.error || `Events query failed (${res.status})`);
-        }
+        const res = await fetch(`${API_BASE}/api/v1/events?device_id=${encodeURIComponent($("deviceSelect").value)}&limit=100`, { headers: authHeaders() });
+        if (res.status === 401) return lockApp("Sesi berakhir atau tidak valid, silakan login ulang.");
+        const data = await res.json().catch(() => ({}));
+        if (res.status >= 500) { stopPoll(); throw new Error(data.error || `HTTP ${res.status}`); }
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
 
         const events = data.events || [];
         lastDeviceInfo = data.device || null;
-        const topKey = events[0]
-          ? `${events[0].id ?? ""}|${eventTime(events[0])}|${events[0].category}|${events[0].transition}`
-          : "";
-        if (topKey && topKey !== lastTopEventKey) {
-          lastTopEventKey = topKey;
-          if (!playTimer) followLatest = true;
-        }
-
+        const topKey = events[0] ? `${events[0].id ?? ""}|${eventTime(events[0])}|${events[0].category}|${events[0].transition}` : "";
+        if (topKey && topKey !== lastTopEventKey) { lastTopEventKey = topKey; if (!playTimer) followLatest = true; }
         rawEvents = events;
-        apiPill.className = "pill ok";
-        apiPill.innerHTML = `<i class="dot"></i> API: Connected`;
+        $("apiPill").className = "pill ok"; $("apiPill").innerHTML = `<i class="dot"></i> API: Connected`;
         $("lastUpdate").textContent = new Date().toLocaleTimeString("id-ID", { timeZone: "Asia/Jakarta" });
-        updateTopCards(rawEvents);
-        drawChart(rawEvents);
-        applyReplayFilter();
+        updateTopCards(rawEvents); drawChart(rawEvents); applyReplayFilter();
       } catch (err) {
-        console.error("fetchEvents error:", err);
-        apiPill.className = "pill err";
-        apiPill.innerHTML = `<i class="dot"></i> API: ${esc(err.message || "Error")}`;
+        $("apiPill").className = "pill err"; $("apiPill").innerHTML = `<i class="dot"></i> API: ${esc(err.message || "Error")}`;
       }
     }
 
     $("playBtn").addEventListener("click", () => {
       if (playTimer) return stopPlay();
       if (replayList.length < 2) return;
-      followLatest = false;
-      $("playBtn").textContent = "⏸ Pause";
-      playTimer = setInterval(() => {
-        if (stepIndex < replayList.length - 1) {
-          stepIndex++;
-          $("stepSlider").value = stepIndex;
-          renderReplay();
-        } else {
-          stopPlay();
-        }
-      }, Number($("speedSelect").value || 900));
+      followLatest = false; $("playBtn").textContent = "⏸ Pause";
+      playTimer = setInterval(() => { if (stepIndex < replayList.length - 1) { stepIndex++; $("stepSlider").value = stepIndex; renderReplay(); } else stopPlay(); }, Number($("speedSelect").value || 900));
     });
-
     $("prevBtn").addEventListener("click", () => { stopPlay(); followLatest = false; stepIndex = Math.max(0, stepIndex - 1); $("stepSlider").value = stepIndex; renderReplay(); });
     $("nextBtn").addEventListener("click", () => { stopPlay(); followLatest = false; stepIndex = Math.min(Math.max(0, replayList.length - 1), stepIndex + 1); $("stepSlider").value = stepIndex; renderReplay(); });
     $("resetBtn").addEventListener("click", () => { stopPlay(); followLatest = true; stepIndex = Math.max(0, replayList.length - 1); $("stepSlider").value = stepIndex; renderReplay(); });
@@ -815,51 +633,62 @@
     $("catSelect").addEventListener("change", applyReplayFilter);
     $("reloadBtn").addEventListener("click", () => { followLatest = true; fetchEvents(); });
     $("deviceSelect").addEventListener("change", () => { followLatest = true; lastTopEventKey = ""; fetchEvents(); });
-
-    $("connectBtn").addEventListener("click", () => {
-      if (polling) stopPoll();
-      else {
-        followLatest = true;
-        fetchEvents();
-        startPoll();
-      }
-    });
-
-    $("settingsBtn").addEventListener("click", () => $("settingsModal").classList.add("open"));
+    $("connectBtn").addEventListener("click", () => { if (polling) stopPoll(); else { followLatest = true; fetchEvents(); startPoll(); } });
+    $("settingsBtn").addEventListener("click", () => { $("settingsModal").classList.add("open"); loadDevices(); loadContacts(); });
     $("closeModalBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
 
-    function fillContactForm(c) {
-      $("cDevice").value = c.device_id || "";
-      $("cChat").value = c.chat_id || "";
-      $("cCooldown").value = c.cooldown_sec ?? 60;
-      $("cEnabled").checked = Boolean(c.enabled);
-      $("cFault").checked = Boolean(c.notify_fault);
-      $("cRec").checked = Boolean(c.notify_recovery);
+    async function loadDevices() {
+      const res = await fetch(`${API_BASE}/api/v1/devices`, { headers: authHeaders() });
+      if (res.status === 401) return lockApp("Sesi berakhir.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) { $("adminMsg").textContent = data.error || "Gagal memuat device."; return; }
+      const list = data.devices || [];
+      $("devicesBody").innerHTML = list.map((d) => `<tr><td>${esc(d.device_id)}</td><td>${esc(d.label || "-")}</td><td>${d.active ? "Ya" : "Tidak"}</td><td>${esc(d.last_seen_at ? new Date(d.last_seen_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "-")}</td></tr>`).join("");
+      fetchDeviceOptions();
     }
 
+    $("loadDevicesBtn").addEventListener("click", loadDevices);
+
+    $("deviceForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      $("adminMsg").textContent = "Menyimpan device...";
+      const res = await fetch(`${API_BASE}/api/v1/devices`, {
+        method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ device_id: $("dId").value.trim(), label: $("dLabel").value.trim(), active: $("dActive").checked }),
+      });
+      if (res.status === 401) return lockApp("Sesi berakhir.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) { $("adminMsg").textContent = data.error || "Gagal menyimpan device."; return; }
+      $("generatedKeyVal").textContent = data.device_key || "-";
+      $("generatedKeyBox").classList.add("open");
+      $("cDevice").value = data.device?.device_id || $("dId").value.trim();
+      $("adminMsg").textContent = "Device & key tersimpan.";
+      loadDevices();
+    });
+
+    $("copyKeyBtn").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("generatedKeyVal").textContent); $("adminMsg").textContent = "Device key disalin."; } catch {}
+    });
+
     async function loadContacts() {
-      const msg = $("adminMsg");
-      msg.textContent = "Memuat...";
+      $("adminMsg").textContent = "Memuat kontak...";
       const res = await fetch(`${API_BASE}/api/v1/contacts`, { headers: authHeaders() });
-      if (res.status === 401) {
-        lockApp("Sesi berakhir, silakan login ulang.");
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        msg.textContent = data.error || `HTTP ${res.status}`;
-        return;
-      }
-      const list = data.contacts || [];
+      if (res.status === 401) return lockApp("Sesi berakhir.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) { $("adminMsg").textContent = data.error || "Gagal memuat kontak."; return; }
       const tbody = $("contactsBody");
       tbody.innerHTML = "";
-      list.forEach((c) => {
+      (data.contacts || []).forEach((c) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `<td>${esc(c.device_id)}</td><td>${esc(c.chat_id)}</td><td>${c.enabled ? "Ya" : "Tidak"}</td><td>${c.notify_fault ? "Ya" : "Tidak"}</td><td>${c.notify_recovery ? "Ya" : "Tidak"}</td><td>${esc(c.cooldown_sec)}s</td>`;
-        tr.addEventListener("click", () => fillContactForm(c));
+        tr.addEventListener("click", () => {
+          $("cDevice").value = c.device_id || ""; $("cChat").value = c.chat_id || "";
+          $("cCooldown").value = c.cooldown_sec ?? 60; $("cEnabled").checked = Boolean(c.enabled);
+          $("cFault").checked = Boolean(c.notify_fault); $("cRec").checked = Boolean(c.notify_recovery);
+        });
         tbody.appendChild(tr);
       });
-      msg.textContent = "Kontak dimuat.";
+      $("adminMsg").textContent = "Kontak dimuat.";
     }
 
     $("loadContactsBtn").addEventListener("click", loadContacts);
@@ -867,34 +696,25 @@
     $("contactForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const res = await fetch(`${API_BASE}/api/v1/contacts`, {
-        method: "POST",
-        headers: authHeaders({ "Content-Type": "application/json" }),
+        method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({
-          device_id: $("cDevice").value.trim(),
-          chat_id: $("cChat").value.trim(),
-          cooldown_sec: Number($("cCooldown").value || 60),
-          enabled: $("cEnabled").checked,
-          notify_fault: $("cFault").checked,
-          notify_recovery: $("cRec").checked,
+          device_id: $("cDevice").value.trim(), chat_id: $("cChat").value.trim(),
+          cooldown_sec: Number($("cCooldown").value || 60), enabled: $("cEnabled").checked,
+          notify_fault: $("cFault").checked, notify_recovery: $("cRec").checked,
         }),
       });
-      if (res.status === 401) return lockApp("Sesi berakhir, silakan login ulang.");
-      const data = await res.json();
-      $("adminMsg").textContent = res.ok && data.ok ? "Tersimpan." : (data.error || "Gagal");
+      if (res.status === 401) return lockApp("Sesi berakhir.");
+      const data = await res.json().catch(() => ({}));
+      $("adminMsg").textContent = res.ok && data.ok ? "Kontak tersimpan." : (data.error || "Gagal");
       if (res.ok && data.ok) loadContacts();
     });
 
     $("delContactBtn").addEventListener("click", async () => {
-      const dev = encodeURIComponent($("cDevice").value.trim());
-      const chat = encodeURIComponent($("cChat").value.trim());
-      const query = chat ? `device_id=${dev}&chat_id=${chat}` : `device_id=${dev}`;
-      const res = await fetch(`${API_BASE}/api/v1/contacts?${query}`, {
-        method: "DELETE",
-        headers: authHeaders(),
-      });
-      if (res.status === 401) return lockApp("Sesi berakhir, silakan login ulang.");
-      const data = await res.json();
-      $("adminMsg").textContent = res.ok && data.ok ? "Dihapus." : (data.error || "Gagal");
+      const dev = encodeURIComponent($("cDevice").value.trim()), chat = encodeURIComponent($("cChat").value.trim());
+      const res = await fetch(`${API_BASE}/api/v1/contacts?device_id=${dev}${chat ? `&chat_id=${chat}` : ""}`, { method: "DELETE", headers: authHeaders() });
+      if (res.status === 401) return lockApp("Sesi berakhir.");
+      const data = await res.json().catch(() => ({}));
+      $("adminMsg").textContent = res.ok && data.ok ? "Kontak dihapus." : (data.error || "Gagal");
       if (res.ok && data.ok) loadContacts();
     });
 
