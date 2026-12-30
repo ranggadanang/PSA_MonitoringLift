@@ -182,7 +182,6 @@
         <button class="tab-btn" data-tab="rtc" type="button">6. Clock / RTC (3)</button>
       </div>
       <div class="controls">
-        <span class="sub" id="lazyPolicyInfo">Lazy Poll: aktif saat tab dibuka (CMD 0x64 read-only)</span>
         <button id="acquireLeaseBtn" type="button">Ambil Lock Operator</button>
         <button id="releaseLeaseBtn" type="button">Lepas Lock</button>
       </div>
@@ -356,7 +355,6 @@
             <span>1. LIVE STATUS &amp; DRIVE CORE (0x6000–0x600E • 15 Address)</span>
             <div class="controls"><span class="sub" id="status-drive">Belum di-poll</span><button class="primary" data-lazy-menu="drive" type="button">Poll 15 Address</button></div>
           </div>
-          <div class="notice" style="margin-bottom:10px">Klik baris 0x6002–0x600E untuk membuka decode bitfield &amp; Bit Inspector 16-bit. Lazy poll saat tab dibuka (chunk N &le; 16 word).</div>
           <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Bit Aktif</th></tr></thead><tbody id="body-drive"></tbody></table></div>
           <div class="bit-inspector" id="inspector-drive"></div>
         </div>
@@ -368,7 +366,6 @@
             <span>2. FLOOR SERVICE, CALL &amp; ROUTING (0x6100–0x6127 • 40 Address)</span>
             <div class="controls"><span class="sub" id="status-floor">Belum di-poll</span><button class="primary" data-lazy-menu="floor" type="button">Poll 40 Address</button></div>
           </div>
-          <div class="notice" style="margin-bottom:10px">Klik baris untuk melihat decode per lantai (1–16, 17–32, 33–48, 49–64). Dipecah menjadi 3 chunk baca (&le; 16 word).</div>
           <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Lantai Aktif</th></tr></thead><tbody id="body-floor"></tbody></table></div>
           <div class="bit-inspector" id="inspector-floor"></div>
         </div>
