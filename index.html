@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Synmatic ACE1000 Elevator IoT Dashboard</title>
+  <title>Synmatic ACE1000 Elevator IoT Dashboard (99 Address Lazy Poll)</title>
   <style>
     :root {
       --bg: #f8fafc; --panel: #ffffff; --panel-2: #fff7ed; --border: #fed7aa;
@@ -23,25 +23,35 @@
     .pill { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; font-size: 11px; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2); color: var(--accent-hover); }
     .pill.ok { border-color: rgba(22, 163, 74, 0.35); color: #15803d; background: rgba(22, 163, 74, 0.10); }
     .pill.err { border-color: rgba(220, 38, 38, 0.35); color: #b91c1c; background: rgba(220, 38, 38, 0.10); }
+    .pill.warn { border-color: rgba(217, 119, 6, 0.4); color: #b45309; background: rgba(217, 119, 6, 0.12); }
     .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
     select, input, button { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 6px; padding: 6px 10px; font-size: 12px; }
     button { cursor: pointer; font-weight: 600; }
-    button:hover { border-color: var(--accent); background: var(--panel-2); }
+    button:hover:not(:disabled) { border-color: var(--accent); background: var(--panel-2); }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
     button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
     button.danger { background: rgba(220, 38, 38, 0.08); border-color: rgba(220, 38, 38, 0.4); color: #b91c1c; }
     button.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    .subnav-wrap { background: #fff; border-bottom: 1px solid var(--border); padding: 8px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+    .tab-btn { padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: var(--panel-2); color: var(--accent-hover); }
+    .tab-btn.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: grid; gap: 12px; }
+
     .container { max-width: 1480px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
     .grid-2 { display: grid; grid-template-columns: 1.05fr 1.95fr; gap: 12px; }
     @media (max-width: 1100px) { .grid-3, .grid-2 { grid-template-columns: 1fr; } }
     .card { background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 10px; padding: 12px 14px; box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04); }
-    .card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--accent-hover); border-bottom: 1px solid #ffedd5; padding-bottom: 6px; }
+    .card-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 12px; font-weight: 700; color: var(--accent-hover); border-bottom: 1px solid #ffedd5; padding-bottom: 6px; }
     .sub { color: var(--muted); font-weight: 500; font-size: 11px; }
     .idle-box { display: flex; align-items: center; gap: 14px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 10px; }
     .floor-led { width: 68px; height: 54px; border-radius: 7px; background: #fff7ed; border: 2px solid var(--accent); display: grid; place-items: center; font-family: ui-monospace, Consolas, monospace; font-size: 20px; font-weight: 800; color: var(--accent-hover); }
-    .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #fed7aa; font-size: 12px; }
+    .kv { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px dashed #fed7aa; font-size: 12px; gap: 8px; }
     .kv:last-child { border-bottom: none; }
-    .kv b { font-family: ui-monospace, Consolas, monospace; }
+    .kv b { font-family: ui-monospace, Consolas, monospace; text-align: right; }
     .bat-big { display: flex; justify-content: space-between; align-items: baseline; }
     .bat-big .pct { font-size: 28px; font-weight: 800; font-family: ui-monospace, Consolas, monospace; color: var(--accent-hover); }
     .bar { height: 8px; border-radius: 999px; background: #ffedd5; border: 1px solid var(--border); overflow: hidden; margin: 8px 0 10px; }
@@ -55,7 +65,9 @@
     .sig { display: flex; justify-content: space-between; align-items: center; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 8px 10px; font-size: 12px; }
     .io-pin { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 7px; padding: 7px 10px; font-size: 12px; font-family: ui-monospace, Consolas, monospace; }
     .io-pin.on { border-color: rgba(22, 163, 74, 0.45); background: rgba(22, 163, 74, 0.06); }
-    .lamp-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; }
+    .io-pin-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+    .io-pin-desc { font-family: "Segoe UI", system-ui, sans-serif; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 170px; }
+    .lamp-wrap { display: inline-flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; flex-shrink: 0; }
     .lamp { width: 11px; height: 11px; border-radius: 50%; border: 1px solid rgba(15, 23, 42, 0.18); background: #cbd5e1; }
     .lamp.on { background: var(--ok); border-color: #15803d; box-shadow: 0 0 8px rgba(22, 163, 74, 0.75); }
     .lamp.off { background: #e2e8f0; border-color: #94a3b8; box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.15); }
@@ -85,12 +97,36 @@
     .mini small { color: var(--muted); display: block; font-size: 10px; }
     .mini strong { font-size: 13px; font-family: ui-monospace, Consolas, monospace; }
     .diff-box { background: var(--panel-2); border: 1px solid var(--border-strong); border-radius: 7px; padding: 10px; }
-    .table-wrap { max-height: 260px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
+    .table-wrap { max-height: 460px; overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel); }
     table { width: 100%; border-collapse: collapse; font-size: 12px; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #ffedd5; text-align: left; }
+    th, td { padding: 7px 10px; border-bottom: 1px solid #ffedd5; text-align: left; vertical-align: top; }
     th { position: sticky; top: 0; background: var(--panel-2); color: var(--accent-hover); font-size: 11px; border-bottom: 2px solid var(--border-strong); }
-    tbody tr { cursor: pointer; }
-    tbody tr:hover { background: #fff7ed; }
+    tbody tr.lazy-row, tbody tr.slot-row { cursor: pointer; }
+    tbody tr.lazy-row:hover, tbody tr.slot-row:hover { background: #fff7ed; }
+    tbody tr.lazy-row.selected, tbody tr.slot-row.selected { background: #ffedd5; }
+    .bit-chip-inline { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+    .bit-pill { display: inline-block; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 700; font-family: ui-monospace, Consolas, monospace; background: rgba(22, 163, 74, 0.14); color: #15803d; border: 1px solid rgba(22, 163, 74, 0.35); }
+    .bit-inspector { margin-top: 10px; background: #fffaf5; border: 1px solid var(--border-strong); border-radius: 8px; padding: 10px 12px; display: grid; gap: 8px; }
+    .bit-inspector-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; font-size: 12px; font-weight: 700; color: var(--accent-hover); }
+    .bit-grid-16 { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 900px) { .bit-grid-16 { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .bit-cell { display: flex; flex-direction: column; gap: 2px; padding: 6px 8px; border-radius: 6px; border: 1px solid var(--border); background: #fff; font-family: ui-monospace, Consolas, monospace; font-size: 11px; }
+    .bit-cell-top { display: flex; justify-content: space-between; align-items: center; }
+    .bit-cell-sub { font-family: "Segoe UI", system-ui, sans-serif; font-size: 9px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bit-cell.on { border-color: rgba(22, 163, 74, 0.5); background: rgba(22, 163, 74, 0.10); color: #15803d; font-weight: 700; }
+    .field-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+    @media (max-width: 900px) { .field-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .field-kv { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; }
+    .field-kv small { display: block; color: var(--muted); font-size: 10px; }
+    .field-kv b { font-family: ui-monospace, Consolas, monospace; }
+    .fault-detail-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 6px; }
+    @media (max-width: 900px) { .fault-detail-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .fault-kv { background: #fff; border: 1px solid var(--border); border-radius: 6px; padding: 6px 8px; font-size: 11px; }
+    .fault-kv small { display: block; color: var(--muted); font-size: 10px; }
+    .fault-kv b { font-family: ui-monospace, Consolas, monospace; }
+    .ref-card { margin-top: 10px; background: #fffaf5; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; display: grid; gap: 6px; }
+    .ref-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; font-size: 11px; }
+    @media (max-width: 900px) { .ref-grid { grid-template-columns: 1fr; } }
     .backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.45); display: none; place-items: center; z-index: 50; padding: 16px; }
     .backdrop.open { display: grid; }
     .modal { width: min(820px, 100%); background: var(--panel); border: 1px solid var(--border); border-left: 4px solid var(--accent); border-radius: 12px; padding: 16px; display: grid; gap: 12px; max-height: 92vh; overflow: auto; }
@@ -99,6 +135,8 @@
     .chk { flex-direction: row; align-items: center; color: var(--text); margin-top: 14px; }
     .key-box { background: #fef3c7; border: 1px solid #f59e0b; border-radius: 8px; padding: 10px; font-family: ui-monospace, Consolas, monospace; font-size: 12px; display: none; gap: 8px; align-items: center; justify-content: space-between; }
     .key-box.open { display: flex; }
+    .notice { background: #fff7ed; border: 1px dashed var(--border-strong); border-radius: 8px; padding: 9px 12px; font-size: 11px; color: var(--muted); }
+    .mono { font-family: ui-monospace, Consolas, monospace; }
   </style>
 </head>
 <body>
@@ -106,7 +144,7 @@
     <form class="login-card" id="loginForm">
       <div>
         <h2 style="margin:0;font-size:16px;color:var(--accent-hover)">SYNMATIC IOT LOGIN</h2>
-        <div class="meta">Autentikasi diverifikasi oleh Cloudflare Worker</div>
+        <div class="meta">Autentikasi Operator (existing profile) via Cloudflare Worker</div>
       </div>
       <label>ID Pengguna <input id="loginId" type="text" autocomplete="username" required /></label>
       <label>Password <input id="loginPass" type="password" autocomplete="current-password" required /></label>
@@ -119,12 +157,13 @@
     <header class="topbar">
       <div class="brand">
         <h1>SYNMATIC ACE1000 ELEVATOR IOT DASHBOARD</h1>
-        <div class="meta">Worker: https://synmatic-iot.ranggadanang.workers.dev | Last Update: <span id="lastUpdate">-</span></div>
+        <div class="meta">Worker: https://synmatic-iot.ranggadanang.workers.dev | Role: <span class="mono">operator</span> | Coverage: 99/99 Address + 10 Fault Slots (0xE000–0xE91D) | Last Update: <span id="lastUpdate">-</span></div>
       </div>
       <div class="controls">
         <span class="pill ok" id="apiPill"><i class="dot"></i> API: Connected</span>
         <span class="pill err" id="unitPill"><i class="dot"></i> ESP: OFFLINE</span>
         <span class="pill err" id="busPill"><i class="dot"></i> BUS: NO REPLY</span>
+        <span class="pill warn" id="leasePill"><i class="dot"></i> LEASE: UNLOCKED</span>
         <select id="deviceSelect"><option value="LIFT-PSA" selected>LIFT-PSA</option></select>
         <button id="settingsBtn" type="button">Pengaturan</button>
         <button id="connectBtn" class="primary active" type="button">Hubungkan</button>
@@ -132,177 +171,288 @@
       </div>
     </header>
 
+    <nav class="subnav-wrap">
+      <div class="tabs" role="tablist">
+        <button class="tab-btn active" data-tab="overview" type="button">Live Overview</button>
+        <button class="tab-btn" data-tab="drive" type="button">1. Drive Core (15)</button>
+        <button class="tab-btn" data-tab="floor" type="button">2. Floor &amp; Call (40)</button>
+        <button class="tab-btn" data-tab="io" type="button">3. Board I/O (19)</button>
+        <button class="tab-btn" data-tab="ard" type="button">4. ARD &amp; Battery (11)</button>
+        <button class="tab-btn" data-tab="fw" type="button">5. FW &amp; Maint (11)</button>
+        <button class="tab-btn" data-tab="rtc" type="button">6. Clock / RTC (3)</button>
+      </div>
+      <div class="controls">
+        <span class="sub" id="lazyPolicyInfo">Lazy Poll: aktif saat tab dibuka (CMD 0x64 read-only)</span>
+        <button id="acquireLeaseBtn" type="button">Ambil Lock Operator</button>
+        <button id="releaseLeaseBtn" type="button">Lepas Lock</button>
+      </div>
+    </nav>
+
     <main class="container">
-      <section class="grid-3">
-        <div class="card">
-          <div class="card-head">1. LIVE STATUS (0X6000) <span class="sub">POLL 10s</span></div>
-          <div class="idle-box">
-            <div class="floor-led" id="ledFloor">--</div>
+      <!-- LIVE OVERVIEW -->
+      <section class="tab-panel active" id="tab-overview">
+        <section class="grid-3">
+          <div class="card">
+            <div class="card-head">1. LIVE STATUS (0X6000) <span class="sub">POLL 10s</span></div>
+            <div class="idle-box">
+              <div class="floor-led" id="ledFloor">--</div>
+              <div>
+                <div style="font-size:16px;font-weight:800" id="liveState">Idle</div>
+                <div class="sub" id="liveSub">Menunggu data event...</div>
+                <span class="tag off" id="liveMode" style="margin-top:4px;display:inline-block">MODE: -</span>
+              </div>
+            </div>
+            <div class="kv"><span>Kecepatan</span><b id="liveSpeed">0.000 m/s</b></div>
+            <div class="kv"><span>Posisi Tinggi</span><b id="livePos">0.00 m</b></div>
+            <div class="kv"><span>Transisi Terakhir</span><b id="liveTrans">-</b></div>
+            <div class="kv"><span>Total Event (100)</span><b id="liveTotal">0</b></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">2. BATERAI &amp; ARD (0X6E00) <span class="sub">TELEMETRI OPSIONAL</span></div>
+            <div class="bat-big"><div class="pct" id="batPct">-- %</div><span class="sub" id="batSoh">SOH: --%</span></div>
+            <div class="bar"><i id="batBar"></i></div>
+            <div class="kv"><span>Tegangan / Arus Bat</span><b id="batVoltCurr">0.0 V / 0.00 A</b></div>
+            <div class="kv"><span>Tegangan Charger</span><b id="chgVolt">0.0 V (Idle)</b></div>
+            <div class="kv"><span>WA Delivery Terakhir</span><b id="lastWa">-</b></div>
+            <div class="kv"><span>Fault / Recovery</span><b id="countsFr">0 / 0</b></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">3. SINYAL, FAULT &amp; NETWORK ESP <span class="sub" id="fwUnit">LIFT-PSA</span></div>
+            <div class="sig-grid">
+              <div class="sig"><span>Safety</span><span class="tag ok" id="sigSafety">OK</span></div>
+              <div class="sig"><span>Door Lock</span><span class="tag ok" id="sigDoorLock">OK</span></div>
+              <div class="sig"><span>Maint Mode</span><span class="tag off" id="sigMaint">OFF</span></div>
+              <div class="sig"><span>Charger</span><span class="tag off" id="sigCharger">IDLE</span></div>
+            </div>
+            <div class="fault-banner" id="faultBanner">
+              <div style="font-weight:800" id="faultTitle">NO FAULT (0)</div>
+              <div class="sub" id="faultDesc">Menunggu data telemetri...</div>
+            </div>
+            <div class="kv"><span>Wi-Fi SSID</span><b id="netSsid">-</b></div>
+            <div class="kv"><span>Kualitas Sinyal</span><b id="netSignal">-</b></div>
+            <div class="kv"><span>IP / Channel</span><b id="netIpCh">-</b></div>
+            <div class="kv"><span>Backend</span><b>Worker HMAC + Supabase</b></div>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>4. GRAFIK TREN HISTORIS</span>
+            <div class="legend">
+              <span><i style="background:#16a34a"></i>Severity</span>
+              <span><i style="background:#ea580c"></i>Fault Code</span>
+              <span><i style="background:#d97706"></i>WA Sent</span>
+              <span class="sub" id="chartMeta">UNIT: LIFT-PSA (0 SAMPEL)</span>
+            </div>
+          </div>
+          <canvas id="trendCanvas" width="1400" height="210"></canvas>
+        </section>
+
+        <section class="card">
+          <div class="card-head">
+            <span>5. REPLAY SYSTEM EVENT LOG &amp; SIMULASI ANIMASI LIFT</span>
+            <span class="pill" id="stepPill">STEP 0 / 0</span>
+          </div>
+          <div class="replay-bar">
+            <input id="dateFilter" type="date" />
+            <button id="allDateBtn" type="button">Semua Tgl</button>
+            <button id="playBtn" class="primary" type="button">▶ Play Replay</button>
+            <button id="prevBtn" type="button">⏮ Mundur</button>
+            <button id="nextBtn" type="button">⏭ Maju</button>
+            <button id="resetBtn" type="button">↺ Reset</button>
+            <input id="stepSlider" type="range" min="0" max="0" value="0" style="flex:1;min-width:160px" />
+            <select id="speedSelect">
+              <option value="1600">0.5x</option>
+              <option value="900" selected>1.0x</option>
+              <option value="400">2.0x</option>
+            </select>
+          </div>
+          <div class="replay-grid">
+            <div class="shaft-box">
+              <div class="floors"><span>L06</span><span>L05</span><span>L04</span><span>L03</span><span>L02</span><span>L01</span></div>
+              <div class="shaft-lane">
+                <div class="cabin" id="cabin"><div class="door l"></div><div class="door r"></div><div class="cabin-lbl" id="cabinLbl">L01</div></div>
+              </div>
+            </div>
             <div>
-              <div style="font-size:16px;font-weight:800" id="liveState">Idle</div>
-              <div class="sub" id="liveSub">Menunggu data event...</div>
-              <span class="tag off" id="liveMode" style="margin-top:4px;display:inline-block">MODE: -</span>
+              <div class="mini-grid">
+                <div class="mini"><small>POSISI LANTAI</small><strong id="repFloor">Lantai 01 / 06</strong></div>
+                <div class="mini"><small>ARAH &amp; GERAK</small><strong id="repDir">-</strong></div>
+                <div class="mini"><small>STATUS PINTU</small><strong id="repDoor">Closed</strong></div>
+                <div class="mini"><small>MODE LIFT</small><strong id="repMode">-</strong></div>
+                <div class="mini"><small>KECEPATAN &amp; POS</small><strong id="repPos">0.000 m/s | 0.00 m</strong></div>
+                <div class="mini"><small>FAULT / SUBCODE</small><strong id="repCode" style="color:#b91c1c">-</strong></div>
+              </div>
+              <div class="diff-box">
+                <div style="font-weight:800" id="diffTitle">Menunggu event...</div>
+                <div class="sub" id="diffDesc">-</div>
+              </div>
             </div>
           </div>
-          <div class="kv"><span>Kecepatan</span><b id="liveSpeed">0.000 m/s</b></div>
-          <div class="kv"><span>Posisi Tinggi</span><b id="livePos">0.00 m</b></div>
-          <div class="kv"><span>Transisi Terakhir</span><b id="liveTrans">-</b></div>
-          <div class="kv"><span>Total Event (100)</span><b id="liveTotal">0</b></div>
-        </div>
+        </section>
 
-        <div class="card">
-          <div class="card-head">2. BATERAI &amp; ARD (0X6E00) <span class="sub">TELEMETRI OPSIONAL</span></div>
-          <div class="bat-big"><div class="pct" id="batPct">-- %</div><span class="sub" id="batSoh">SOH: --%</span></div>
-          <div class="bar"><i id="batBar"></i></div>
-          <div class="kv"><span>Tegangan / Arus Bat</span><b id="batVoltCurr">0.0 V / 0.00 A</b></div>
-          <div class="kv"><span>Tegangan Charger</span><b id="chgVolt">0.0 V (Idle)</b></div>
-          <div class="kv"><span>WA Delivery Terakhir</span><b id="lastWa">-</b></div>
-          <div class="kv"><span>Fault / Recovery</span><b id="countsFr">0 / 0</b></div>
-        </div>
+        <section class="grid-2">
+          <div class="card">
+            <div class="card-head">
+              <span>6. RIWAYAT FAULT MAINBOARD (0XE000–0XE91D)</span>
+              <div class="controls">
+                <span class="sub" id="faultSlotStatus">Fallback Event Log</span>
+                <select id="faultSlotSelect"></select>
+                <button class="primary" id="pollFaultSlotBtn" type="button">Poll Slot</button>
+                <button id="pollAllFaultSlotsBtn" type="button">Poll Semua (10 Slot)</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:220px">
+              <table><thead><tr><th>Slot</th><th>Base</th><th>Kode</th><th>Keterangan / Waktu</th></tr></thead><tbody id="faultHistoryBody"></tbody></table>
+            </div>
+            <div class="bit-inspector" id="faultSlotDetail" style="margin-top:8px">
+              <div class="sub">Klik slot #1–#10 untuk melihat detail 30 register (kecepatan, bus voltage, baterai, I/O).</div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-head">
+              <span>7. SYSTEM EVENT LOG</span>
+              <div class="controls">
+                <select id="catSelect">
+                  <option value="ALL">Semua</option><option value="FAULT">FAULT</option>
+                  <option value="RECOVERY">RECOVERY</option><option value="MOTION">MOTION</option><option value="INFO">INFO</option>
+                </select>
+                <button id="reloadBtn" type="button">Muat Ulang</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:360px">
+              <table><thead><tr><th>Waktu</th><th>Kategori</th><th>Perubahan Status</th><th>Keterangan &amp; WA</th></tr></thead><tbody id="eventLogBody"></tbody></table>
+            </div>
+          </div>
+        </section>
 
-        <div class="card">
-          <div class="card-head">3. SINYAL, FAULT &amp; FIRMWARE <span class="sub" id="fwUnit">LIFT-PSA</span></div>
-          <div class="sig-grid">
-            <div class="sig"><span>Safety</span><span class="tag ok" id="sigSafety">OK</span></div>
-            <div class="sig"><span>Door Lock</span><span class="tag ok" id="sigDoorLock">OK</span></div>
-            <div class="sig"><span>Maint Mode</span><span class="tag off" id="sigMaint">OFF</span></div>
-            <div class="sig"><span>Charger</span><span class="tag off" id="sigCharger">IDLE</span></div>
+        <section class="card">
+          <div class="card-head">
+            <span>8. COMM STATUS (0X600D), LIGHT CURTAIN &amp; LOAD (0X6003), INPUT X1–X12 &amp; X25–X27 (0X6200–0X6201)</span>
+            <span class="sub" id="ioMeta">UPDATE TIAP HEARTBEAT</span>
           </div>
-          <div class="fault-banner" id="faultBanner">
-            <div style="font-weight:800" id="faultTitle">NO FAULT (0)</div>
-            <div class="sub" id="faultDesc">Menunggu data telemetri...</div>
+          <div class="grid-3" style="margin-bottom:10px">
+            <div class="mini"><small>FRONT DOOR LIGHT CURTAIN</small><strong id="lcFront">-</strong></div>
+            <div class="mini"><small>BACK DOOR LIGHT CURTAIN</small><strong id="lcBack">-</strong></div>
+            <div class="mini"><small>CAR LOAD / OVERLOAD</small><strong id="carLoad">-</strong></div>
           </div>
-          <div class="kv"><span>Backend</span><b>Worker HMAC + Supabase</b></div>
-        </div>
+          <div class="comm-grid">
+            <div class="sig"><span>Driver</span><span class="tag off" id="commDriver">-</span></div>
+            <div class="sig"><span>Car Top</span><span class="tag off" id="commCarTop">-</span></div>
+            <div class="sig"><span>IoT</span><span class="tag off" id="commIot">-</span></div>
+            <div class="sig"><span>Charger</span><span class="tag off" id="commCharger">-</span></div>
+            <div class="sig"><span>BMS</span><span class="tag off" id="commBms">-</span></div>
+          </div>
+          <div class="io-grid" id="ioPinsGrid"></div>
+        </section>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <span>4. GRAFIK TREN HISTORIS</span>
-          <div class="legend">
-            <span><i style="background:#16a34a"></i>Severity</span>
-            <span><i style="background:#ea580c"></i>Fault Code</span>
-            <span><i style="background:#d97706"></i>WA Sent</span>
-            <span class="sub" id="chartMeta">UNIT: LIFT-PSA (0 SAMPEL)</span>
-          </div>
-        </div>
-        <canvas id="trendCanvas" width="1400" height="210"></canvas>
-      </section>
-
-      <section class="card">
-        <div class="card-head">
-          <span>5. REPLAY SYSTEM EVENT LOG &amp; SIMULASI ANIMASI LIFT</span>
-          <span class="pill" id="stepPill">STEP 0 / 0</span>
-        </div>
-        <div class="replay-bar">
-          <input id="dateFilter" type="date" />
-          <button id="allDateBtn" type="button">Semua Tgl</button>
-          <button id="playBtn" class="primary" type="button">▶ Play Replay</button>
-          <button id="prevBtn" type="button">⏮ Mundur</button>
-          <button id="nextBtn" type="button">⏭ Maju</button>
-          <button id="resetBtn" type="button">↺ Reset</button>
-          <input id="stepSlider" type="range" min="0" max="0" value="0" style="flex:1;min-width:160px" />
-          <select id="speedSelect">
-            <option value="1600">0.5x</option>
-            <option value="900" selected>1.0x</option>
-            <option value="400">2.0x</option>
-          </select>
-        </div>
-        <div class="replay-grid">
-          <div class="shaft-box">
-            <div class="floors"><span>L06</span><span>L05</span><span>L04</span><span>L03</span><span>L02</span><span>L01</span></div>
-            <div class="shaft-lane">
-              <div class="cabin" id="cabin"><div class="door l"></div><div class="door r"></div><div class="cabin-lbl" id="cabinLbl">L01</div></div>
-            </div>
-          </div>
-          <div>
-            <div class="mini-grid">
-              <div class="mini"><small>POSISI LANTAI</small><strong id="repFloor">Lantai 01 / 06</strong></div>
-              <div class="mini"><small>ARAH &amp; GERAK</small><strong id="repDir">-</strong></div>
-              <div class="mini"><small>STATUS PINTU</small><strong id="repDoor">Closed</strong></div>
-              <div class="mini"><small>MODE LIFT</small><strong id="repMode">-</strong></div>
-              <div class="mini"><small>KECEPATAN &amp; POS</small><strong id="repPos">0.000 m/s | 0.00 m</strong></div>
-              <div class="mini"><small>FAULT / SUBCODE</small><strong id="repCode" style="color:#b91c1c">-</strong></div>
-            </div>
-            <div class="diff-box">
-              <div style="font-weight:800" id="diffTitle">Menunggu event...</div>
-              <div class="sub" id="diffDesc">-</div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="grid-2">
-        <div class="card">
-          <div class="card-head">6. RIWAYAT FAULT MAINBOARD (0XE000)</div>
-          <div class="table-wrap">
-            <table><thead><tr><th>Slot</th><th>Kode</th><th>Waktu</th><th>Keterangan</th></tr></thead><tbody id="faultHistoryBody"></tbody></table>
-          </div>
-        </div>
+      <!-- CATEGORY TABS (ALL 99 ADDRESSES) -->
+      <section class="tab-panel" id="tab-drive">
         <div class="card">
           <div class="card-head">
-            <span>7. SYSTEM EVENT LOG</span>
-            <div class="controls">
-              <select id="catSelect">
-                <option value="ALL">Semua</option><option value="FAULT">FAULT</option>
-                <option value="RECOVERY">RECOVERY</option><option value="MOTION">MOTION</option><option value="INFO">INFO</option>
-              </select>
-              <button id="reloadBtn" type="button">Muat Ulang</button>
-            </div>
+            <span>1. LIVE STATUS &amp; DRIVE CORE (0x6000–0x600E • 15 Address)</span>
+            <div class="controls"><span class="sub" id="status-drive">Belum di-poll</span><button class="primary" data-lazy-menu="drive" type="button">Poll 15 Address</button></div>
           </div>
-          <div class="table-wrap">
-            <table><thead><tr><th>Waktu</th><th>Kategori</th><th>Perubahan Status</th><th>Keterangan &amp; WA</th></tr></thead><tbody id="eventLogBody"></tbody></table>
+          <div class="notice" style="margin-bottom:10px">Klik baris 0x6002–0x600E untuk membuka decode bitfield &amp; Bit Inspector 16-bit. Lazy poll saat tab dibuka (chunk N &le; 16 word).</div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Bit Aktif</th></tr></thead><tbody id="body-drive"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-drive"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-floor">
+        <div class="card">
+          <div class="card-head">
+            <span>2. FLOOR SERVICE, CALL &amp; ROUTING (0x6100–0x6127 • 40 Address)</span>
+            <div class="controls"><span class="sub" id="status-floor">Belum di-poll</span><button class="primary" data-lazy-menu="floor" type="button">Poll 40 Address</button></div>
+          </div>
+          <div class="notice" style="margin-bottom:10px">Klik baris untuk melihat decode per lantai (1–16, 17–32, 33–48, 49–64). Dipecah menjadi 3 chunk baca (&le; 16 word).</div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Lantai Aktif</th></tr></thead><tbody id="body-floor"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-floor"></div>
+        </div>
+      </section>
+
+      <section class="tab-panel" id="tab-io">
+        <div class="card">
+          <div class="card-head">
+            <span>3. BOARD I/O &amp; SIGNALS (0x6200–0x6212 • 19 Address)</span>
+            <div class="controls"><span class="sub" id="status-io">Belum di-poll</span><button class="primary" data-lazy-menu="io" type="button">Poll 19 Address</button></div>
+          </div>
+          <div class="notice" style="margin-bottom:10px">X13–X15 pada 0x6200 di-mask juga ke X25–X27. Klik baris X1–X16, X17–X32, atau Y1–Y16 untuk melihat status tiap pin ON/OFF secara luas.</div>
+          <div class="io-grid" id="ioPinsGridLazy" style="margin-bottom:10px"></div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Pin Aktif</th></tr></thead><tbody id="body-io"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-io"></div>
+          <div class="ref-card">
+            <div class="card-head" style="margin-bottom:4px">REFERENSI PIN MAIN CONTROL CABINET (TABLE 3-2) &amp; CTB (GROUP FH)</div>
+            <div class="ref-grid">
+              <div>
+                <b>Mainboard (Table 3-2):</b> X1 Door zone, X2 Overload, X3 EEO, X4 Up EEO, X5 Down EEO, X6 Up slow-down, X7 Down slow-down, X8 Brake rel A, X9 Brake rel B, X10 Steel belt 1, X11 Steel belt 2, X12 Gov test/reset, X25 Safety circuit, X26 Car door lock, X27 Landing door lock, Y1–Y5 Gov test/reset/STO/Side door/Fire.
+              </div>
+              <div>
+                <b>CTB Default (Group FH):</b> X1 Disabled (0), X2 Door1 LC (1), X3 Door2 LC (2), X4 Door1 open lim (3), X5 Door1 close lim (5), X6 Door2 open lim (4), X7 Door2 close lim (6), X8 Full-load (7), X9 Overload (8), X10 Door overheat (12), X11 Inspect (17), X12 Insp up (18), X13 Insp down (19); Y1–Y4 Door1/2 open-close, Y5–Y6 Light/Fan, Y7–Y8 Door1/2 forced close.
+              </div>
+            </div>
           </div>
         </div>
       </section>
 
-      <section class="card">
-        <div class="card-head">
-          <span>8. COMM STATUS (0X600D), LIGHT CURTAIN &amp; LOAD (0X6003), INPUT X1–X12 &amp; X25–X27 (0X6200–0X6201)</span>
-          <span class="sub" id="ioMeta">UPDATE TIAP HEARTBEAT</span>
+      <section class="tab-panel" id="tab-ard">
+        <div class="card">
+          <div class="card-head">
+            <span>4. ARD &amp; BATTERY TELEMETRY (0x6E00–0x6E0A • 11 Address)</span>
+            <div class="controls"><span class="sub" id="status-ard">Belum di-poll</span><button class="primary" data-lazy-menu="ard" type="button">Poll 11 Address</button></div>
+          </div>
+          <div class="notice" style="margin-bottom:10px">Status charger, arus/tegangan charging, fault charger, level/tegangan/arus/suhu baterai, cycle count, fault BMS, dan battery health.</div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Keterangan</th></tr></thead><tbody id="body-ard"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-ard"></div>
         </div>
-        <div class="grid-3" style="margin-bottom:10px">
-          <div class="mini"><small>FRONT DOOR LIGHT CURTAIN</small><strong id="lcFront">-</strong></div>
-          <div class="mini"><small>BACK DOOR LIGHT CURTAIN</small><strong id="lcBack">-</strong></div>
-          <div class="mini"><small>CAR LOAD / OVERLOAD</small><strong id="carLoad">-</strong></div>
+      </section>
+
+      <section class="tab-panel" id="tab-fw">
+        <div class="card">
+          <div class="card-head">
+            <span>5. FIRMWARE VERSION &amp; MAINTENANCE (0x6F00–0x6F0A • 11 Address)</span>
+            <div class="controls"><span class="sub" id="status-fw">Belum di-poll</span><button class="primary" data-lazy-menu="fw" type="button">Poll 11 Address</button></div>
+          </div>
+          <div class="notice" style="margin-bottom:10px">Versi program main control board, car top board, driver board, charging board, serta sisa hari maintenance (cache TTL 5 menit).</div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Keterangan</th></tr></thead><tbody id="body-fw"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-fw"></div>
         </div>
-        <div class="comm-grid">
-          <div class="sig"><span>Driver</span><span class="tag off" id="commDriver">-</span></div>
-          <div class="sig"><span>Car Top</span><span class="tag off" id="commCarTop">-</span></div>
-          <div class="sig"><span>IoT</span><span class="tag off" id="commIot">-</span></div>
-          <div class="sig"><span>Charger</span><span class="tag off" id="commCharger">-</span></div>
-          <div class="sig"><span>BMS</span><span class="tag off" id="commBms">-</span></div>
+      </section>
+
+      <section class="tab-panel" id="tab-rtc">
+        <div class="card">
+          <div class="card-head">
+            <span>6. SYSTEM CLOCK / RTC (0x8400–0x8402 • 3 Address)</span>
+            <div class="controls"><span class="sub" id="status-rtc">Belum di-poll</span><button class="primary" data-lazy-menu="rtc" type="button">Poll 3 Address</button></div>
+          </div>
+          <div class="notice" style="margin-bottom:10px">Waktu internal controller: Year (0x8400), Date MMDD (0x8401), dan Time HHMM (0x8402).</div>
+          <div class="table-wrap"><table><thead><tr><th>Address</th><th>Parameter</th><th>Tipe / Unit</th><th>Raw</th><th>Decode / Keterangan</th></tr></thead><tbody id="body-rtc"></tbody></table></div>
+          <div class="bit-inspector" id="inspector-rtc"></div>
         </div>
-        <div class="io-grid" id="ioPinsGrid"></div>
       </section>
     </main>
   </div>
 
+  <!-- MODAL PENGATURAN DEVICE & KONTAK WA -->
   <div class="backdrop" id="settingsModal">
     <div class="modal">
-      <div class="card-head" style="margin:0"><span>PENGATURAN DEVICE &amp; KONTAK WHATSAPP (ADMIN)</span><button id="closeModalBtn" type="button">Tutup</button></div>
+      <div class="card-head" style="margin:0"><span>PENGATURAN DEVICE &amp; KONTAK WHATSAPP (OPERATOR)</span><button id="closeModalBtn" type="button">Tutup</button></div>
       <div class="controls">
         <button id="loadDevicesBtn" type="button">Muat Device</button>
         <button id="loadContactsBtn" type="button" class="primary">Muat Kontak</button>
         <span class="sub" id="adminMsg"></span>
       </div>
-
       <form id="deviceForm" class="form-grid">
         <label>Device ID Baru / Rotasi <input id="dId" placeholder="LIFT-PSA-02" required /></label>
         <label>Label Lift <input id="dLabel" placeholder="Lift Gedung B" /></label>
         <label class="chk"><input id="dActive" type="checkbox" checked /> Active</label>
-        <div class="controls" style="grid-column:1/-1">
-          <button type="submit" class="primary">Simpan &amp; Generate Device Key</button>
-        </div>
+        <div class="controls" style="grid-column:1/-1"><button type="submit" class="primary">Simpan &amp; Generate Device Key</button></div>
       </form>
-      <div class="key-box" id="generatedKeyBox">
-        <div>Device Key (salin ke AP ESP): <b id="generatedKeyVal">-</b></div>
-        <button type="button" id="copyKeyBtn">Salin</button>
-      </div>
-      <div class="table-wrap" style="max-height:140px">
-        <table><thead><tr><th>Device ID</th><th>Label</th><th>Active</th><th>Last Seen</th></tr></thead><tbody id="devicesBody"></tbody></table>
-      </div>
-
+      <div class="key-box" id="generatedKeyBox"><div>Device Key (salin ke AP ESP): <b id="generatedKeyVal">-</b></div><button type="button" id="copyKeyBtn">Salin</button></div>
+      <div class="table-wrap" style="max-height:140px"><table><thead><tr><th>Device ID</th><th>Label</th><th>Active</th><th>Last Seen</th></tr></thead><tbody id="devicesBody"></tbody></table></div>
       <form id="contactForm" class="form-grid">
         <label>Device ID <input id="cDevice" value="LIFT-PSA" required /></label>
         <label>Chat ID <input id="cChat" placeholder="6283893217921@c.us" required /></label>
@@ -315,9 +465,7 @@
           <button id="delContactBtn" type="button" class="danger">Hapus Kontak</button>
         </div>
       </form>
-      <div class="table-wrap" style="max-height:170px">
-        <table><thead><tr><th>Device</th><th>Chat ID</th><th>Enabled</th><th>Fault</th><th>Recovery</th><th>Cooldown</th></tr></thead><tbody id="contactsBody"></tbody></table>
-      </div>
+      <div class="table-wrap" style="max-height:170px"><table><thead><tr><th>Device</th><th>Chat ID</th><th>Enabled</th><th>Fault</th><th>Recovery</th><th>Cooldown</th></tr></thead><tbody id="contactsBody"></tbody></table></div>
     </div>
   </div>
 
@@ -328,6 +476,252 @@
     const BUS_STALE_SEC = 150;
     const PIN_LABELS = ["X1","X2","X3","X4","X5","X6","X7","X8","X9","X10","X11","X12","X25","X26","X27"];
 
+    const MAINBOARD_PIN_DESC = {
+      X1: "Door zone signal", X2: "Overload signal", X3: "EEO", X4: "Up running in EEO",
+      X5: "Down running in EEO", X6: "Up slow-down", X7: "Down slow-down", X8: "Manual brake release A",
+      X9: "Manual brake release B", X10: "Steel belt detection 1", X11: "Steel belt detection 2",
+      X12: "Governor test/reset", X13: "Alias X25 (Safety circuit)", X14: "Alias X26 (Car door lock)",
+      X15: "Alias X27 (Landing door lock)", X25: "Safety circuit detection (mask X13)",
+      X26: "Car door lock detection (mask X14)", X27: "Landing door lock detection (mask X15)",
+    };
+
+    const CTB_INPUT_DEFAULTS = {
+      X1: "Disabled (FH-01=0)", X2: "Door 1 light curtain (FH-02=1)", X3: "Door 2 light curtain (FH-03=2)",
+      X4: "Door 1 open limit (FH-04=3)", X5: "Door 1 close limit (FH-05=5)", X6: "Door 2 open limit (FH-06=4)",
+      X7: "Door 2 close limit (FH-07=6)", X8: "Full-load (FH-08=7)", X9: "Overload (FH-09=8)",
+      X10: "Door overheat (FH-10=12)", X11: "Inspection (FH-11=17)", X12: "Inspection up (FH-12=18)",
+      X13: "Inspection down (FH-13=19)", X14: "Disabled (FH-14=0)", X15: "Disabled (FH-15=0)", X16: "Disabled (FH-16=0)",
+    };
+
+    const CTB_OUTPUT_DEFAULTS = {
+      Y1: "Door 1 open (FH-17=1)", Y2: "Door 1 close (FH-18=2)", Y3: "Door 2 open limit (FH-19=4)",
+      Y4: "Door 2 close limit (FH-20=5)", Y5: "Lighting output (FH-21=9)", Y6: "Fan output (FH-22=10)",
+      Y7: "Door 1 forced close (FH-23=3)", Y8: "Door 2 forced close (FH-24=6)",
+    };
+
+    const ELEVATOR_MODE_LABELS = {
+      0: "Inspection", 1: "Hoistway self-learning", 2: "Re-leveling", 3: "Fire return to base",
+      4: "Firefighter", 5: "Fault", 6: "Driver", 7: "Normal", 8: "Locked elevator",
+      9: "Parked elevator", 10: "Return to leveling", 11: "Rescue", 12: "Tuning",
+      13: "Keyboard", 14: "Terminal calibration", 15: "VIP mode",
+    };
+
+    const DOOR_STATE_LABELS = {
+      0: "Unknown", 1: "Opening", 2: "Opening in place", 3: "Closing", 4: "Closing in place",
+    };
+
+    const LC_STATE_LABELS = {
+      0: "Invalid", 1: "Valid", 2: "Fault", 3: "Reserved",
+    };
+
+    const LOAD_STATE_LABELS = {
+      0: "Light load", 1: "Half load", 2: "Full load", 3: "Overload",
+    };
+
+    const SYSTEM_SIGNAL_BITS = {
+      0: "Safety circuit", 1: "Door lock circuit", 2: "Maintenance signal", 3: "Fire signal",
+      4: "Firefighter signal", 5: "Elevator lock signal", 6: "Unexpected stop non-door",
+      7: "Earthquake signal", 8: "Internal call", 9: "External call",
+      10: "Safety disconnected in run", 11: "Hoistway data", 12: "System power supply",
+      13: "Door lock bypass", 14: "Reserved", 15: "Reserved",
+    };
+
+    const COMM_STATUS_BITS = {
+      0: "Driver board", 1: "Car top board", 2: "IoT", 14: "Charger", 15: "Battery BMS",
+    };
+
+    const FAULT_OFFSETS = [
+      [0x00, "Fault Codes", "uint16", 1, false],
+      [0x01, "Fault subcode", "uint16", 1, false],
+      [0x02, "Failure Date", "uint16", 1, false],
+      [0x03, "Failure time", "uint16", 0.01, false],
+      [0x04, "Logical information", "uint16", 1, false],
+      [0x05, "Curve Information", "uint16", 1, false],
+      [0x06, "Set speed", "int16", 0.001, true],
+      [0x07, "Feedback speed", "int16", 0.001, true],
+      [0x08, "Bus voltage", "uint16", 0.1, false],
+      [0x09, "Current location", "uint16", 0.1, false],
+      [0x0A, "Output Current", "uint16", 0.1, false],
+      [0x0B, "Feedback frequency", "int16", 0.01, true],
+      [0x0C, "Torque current", "int16", 0.1, true],
+      [0x0D, "Output voltage", "uint16", 0.1, false],
+      [0x0E, "Output torque", "int16", 0.1, true],
+      [0x0F, "Output Power", "uint16", 0.01, false],
+      [0x10, "Communication interface", "uint16", 1, false],
+      [0x11, "Battery level", "uint16", 1, false],
+      [0x12, "Battery voltage", "uint16", 0.1, false],
+      [0x13, "Battery Current", "int16", 0.01, true],
+      [0x14, "Battery temperature", "int16", 0.01, true],
+      [0x15, "Input state 1", "uint16", 1, false],
+      [0x16, "Input State 2", "uint16", 1, false],
+      [0x17, "Input state 3", "uint16", 1, false],
+      [0x18, "Input state 4", "uint16", 1, false],
+      [0x19, "Output state 1", "uint16", 1, false],
+      [0x1A, "Output state 2", "uint16", 1, false],
+      [0x1B, "Car top input status", "uint16", 1, false],
+      [0x1C, "Car top output status", "uint16", 1, false],
+      [0x1D, "Display board input status", "uint16", 1, false],
+    ];
+
+    const FAULT_SLOTS = Array.from({ length: 10 }, (_, i) => {
+      const base = 0xe000 + i * 0x100;
+      const toHex = (n) => `0x${n.toString(16).toUpperCase().padStart(4, "0")}`;
+      return {
+        slot: i + 1,
+        base,
+        baseHex: toHex(base),
+        chunks: [
+          { start: toHex(base), count: 15 },
+          { start: toHex(base + 0x0f), count: 15 },
+        ],
+      };
+    });
+
+    const ADDRESS_CATALOG = {
+      drive: {
+        ttlMs: 30000,
+        chunks: [{ start: "0x6000", count: 15 }],
+        items: [
+          ["0x6000","Current fault code","uint16 (1)","Kode fault aktif"],
+          ["0x6001","Current fault subcode","uint16 (1)","Subkode fault aktif"],
+          ["0x6002","Elevator status","uint16 (1)","Bit0~5 mode (0..15), Bit6~15 reserved"],
+          ["0x6003","Car status","uint16 (1)","Running, dir, door F/B, light curtain, load"],
+          ["0x6004","System Signal","uint16 (1)","Safety, door lock, maint, fire, earthquake, bypass"],
+          ["0x6005","Running speed","int16 (0.001 m/s)","Kecepatan kabin"],
+          ["0x6006","Current car position","uint16 (0.01 m)","Posisi ketinggian"],
+          ["0x6007","Current floor","uint16 (1)","Lantai aktif"],
+          ["0x6008","Floor display middle and low","uint16 (1)","Display lantai low/mid"],
+          ["0x6009","Floor display high","uint16 (1)","Display lantai high"],
+          ["0x600A","Cumulative running times high","uint16 (1)","Trips high word"],
+          ["0x600B","Cumulative running times low","uint16 (1)","Trips low word"],
+          ["0x600C","Cumulative running time (h)","uint16 (1 h)","Total jam operasi"],
+          ["0x600D","Communication status","uint16 (1)","Driver, car top, IoT, charger, BMS"],
+          ["0x600E","Floor settings","uint16 (1)","Min floor (0..7) & Max floor (8..15)"],
+        ],
+      },
+      floor: {
+        ttlMs: 60000,
+        chunks: [
+          { start: "0x6100", count: 16 },
+          { start: "0x6110", count: 16 },
+          { start: "0x6120", count: 8 },
+        ],
+        items: [
+          ["0x6100","Front door service settings 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6101","Front door service settings 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6102","Front door service settings 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6103","Front door service settings 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6104","Backdoor service settings 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6105","Backdoor service settings 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6106","Backdoor service settings 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6107","Backdoor service settings 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6108","Front door interior call status 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6109","Front door interior call status 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x610A","Front door interior call status 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x610B","Front door interior call status 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x610C","Front door call status 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x610D","Front door call status 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x610E","Front door call status 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x610F","Front door call status 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6110","Front door call status 1-16 (set 2)","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6111","Front door call status 17-32 (set 2)","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6112","Front door call status 33-48 (set 2)","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6113","Front door call status 49-64 (set 2)","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6114","Back door call status 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6115","Back door call status 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6116","Back door call status 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6117","Back door call status 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6118","Back door call status 1-16 (set 2)","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6119","Back door call status 17-32 (set 2)","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x611A","Back door call status 33-48 (set 2)","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x611B","Back door call status 49-64 (set 2)","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x611C","Back door call status 1-16 (set 3)","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x611D","Back door call status 17-32 (set 3)","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x611E","Back door call status 33-48 (set 3)","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x611F","Back door call status 49-64 (set 3)","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6120","Front door external recru 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6121","Front door external recru 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6122","Front door external recru 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6123","Front door external recru 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+          ["0x6124","Backdoor communicatio 1-16","uint16 (1)","Bit0~15: 1st~16th floor"],
+          ["0x6125","Backdoor communicatio 17-32","uint16 (1)","Bit0~15: 17~32F"],
+          ["0x6126","Backdoor communicatio 33-48","uint16 (1)","Bit0~15: 32~48th floor"],
+          ["0x6127","Backdoor communicatio 49-64","uint16 (1)","Bit0~15: 49~64th floor"],
+        ],
+      },
+      io: {
+        ttlMs: 30000,
+        chunks: [
+          { start: "0x6200", count: 16 },
+          { start: "0x6210", count: 3 },
+        ],
+        items: [
+          ["0x6200","Mainboard input points X1~X16","uint16 (1)","Bit0~15: X1~X16 (X13–X15 = X25–X27)"],
+          ["0x6201","Mainboard input points X17~X32","uint16 (1)","Bit0~15: X17~X32"],
+          ["0x6202","Mainboard high voltage","uint16 (1)","Bit0~4: X1~X4"],
+          ["0x6203","Mainboard output points Y1~Y16","uint16 (1)","Bit0~15: Y1~Y16"],
+          ["0x6204","Car top board input points X1~X16","uint16 (1)","Bit0~15: X1~X16 (Group FH)"],
+          ["0x6205","Car top board input points X17~X32","uint16 (1)","Bit0~15: X17~X32"],
+          ["0x6206","Car top board output points Y1~Y16","uint16 (1)","Bit0~15: Y1~Y16 (Group FH)"],
+          ["0x6207","Mainboard input signal 1","uint16 (1)","Leveling, safety, door lock, STO, brake, fire, limit, load"],
+          ["0x6208","Mainboard input signal 2","uint16 (1)","Decel, door close, firefighter, light curtain, rescue, lock"],
+          ["0x6209","Mainboard input signal 3","uint16 (1)","Touch panel, overheat, earthquake, load, rescue brake"],
+          ["0x620A","Mainboard input signal 4","uint16 (1)","Terminal, door lock short, bypass, rope clamp, belt"],
+          ["0x620B","Mainboard input signal 5","uint16 (1)","Reserved"],
+          ["0x620C","Mainboard output signal 1","uint16 (1)","STO, brake, early door, fire, door machine, running"],
+          ["0x620D","Mainboard output signal 2","uint16 (1)","Brake forced, up, fan, disinfection, lock, limiter"],
+          ["0x620E","Car top board input signal 1","uint16 (1)","Light curtain, door pos, load, leveling, overheat"],
+          ["0x620F","Car top board input signal 2","uint16 (1)","Maintenance switch/up/down"],
+          ["0x6210","Car top board output signal","uint16 (1)","Door open/close, arrival, lighting, fan, lock, clamp"],
+          ["0x6211","Command board input signal","uint16 (1)","Door buttons, delay, reversing, child lock, fan/light"],
+          ["0x6212","Command board output signal","uint16 (1)","Door opening/closing/delay indicator lights"],
+        ],
+      },
+      ard: {
+        ttlMs: 30000,
+        chunks: [{ start: "0x6E00", count: 11 }],
+        items: [
+          ["0x6E00","Charger status","uint16 (1)","0:Idle 1:Normal 2:Charging 3:Rescue"],
+          ["0x6E01","Current charging voltage","uint16 (0.1 V)","Tegangan charging"],
+          ["0x6E02","Current charging current","uint16 (0.001 A)","Arus charging"],
+          ["0x6E03","Most recent charger fault code","uint16 (1)","Fault charger terakhir"],
+          ["0x6E04","Current battery level","uint16 (1%)","SOC baterai"],
+          ["0x6E05","Current battery voltage","uint16 (0.1 V)","Tegangan baterai"],
+          ["0x6E06","Current battery charge/discharge current","int16 (0.01 A)","Arus charge/discharge"],
+          ["0x6E07","Current battery temperature","int16 (0.01 °C)","Suhu baterai"],
+          ["0x6E08","Current battery cycle count","uint16 (1)","Jumlah siklus"],
+          ["0x6E09","Most recent battery fault code","uint16 (1)","Fault BMS terakhir"],
+          ["0x6E0A","Battery Health","uint16 (1)","SOH baterai"],
+        ],
+      },
+      fw: {
+        ttlMs: 300000,
+        chunks: [{ start: "0x6F00", count: 11 }],
+        items: [
+          ["0x6F00","Main control board program major version","uint16 (0.01)","Versi mayor mainboard"],
+          ["0x6F01","Main control board program temporary version","uint16 (0.01)","Versi temp mainboard"],
+          ["0x6F02","Main control board program manufacturer version","uint16 (0.01)","Versi pabrikan mainboard"],
+          ["0x6F03","Car top board program major version","uint16 (0.01)","Versi mayor car top"],
+          ["0x6F04","Temporary version number of car top board","uint16 (0.01)","Versi temp car top"],
+          ["0x6F05","Car top board program manufacturer version","uint16 (0.01)","Versi pabrikan car top"],
+          ["0x6F06","Driver board program major version","uint16 (0.01)","Versi mayor driver"],
+          ["0x6F07","Driver board program temporary version","uint16 (0.01)","Versi temp driver"],
+          ["0x6F08","Driver board program manufacturer version","uint16 (0.01)","Versi pabrikan driver"],
+          ["0x6F09","Charging board program version","uint16 (0.01)","Versi charging board"],
+          ["0x6F0A","Remaining maintenance days","uint16 (1)","Sisa hari maintenance"],
+        ],
+      },
+      rtc: {
+        ttlMs: 60000,
+        chunks: [{ start: "0x8400", count: 3 }],
+        items: [
+          ["0x8400","Year","uint16 (1)","Tahun (mis. 2023)"],
+          ["0x8401","date","uint16 (1)","Month*100+Day"],
+          ["0x8402","time","uint16 (1)","hours*100+minutes"],
+        ],
+      },
+    };
+
     const $ = (id) => document.getElementById(id);
     const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (m) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[m]));
     const fmtCode = (f, s) => `E${String(Number(f ?? 0)).padStart(2, "0")}-${Number(s ?? 0)}`;
@@ -336,7 +730,7 @@
     const eventTime = (ev) => ev?.ts_event || ev?.timestamp || ev?.created_at || "";
 
     function fmtTime(ev) {
-      const raw = eventTime(ev);
+      const raw = typeof ev === "string" ? ev : eventTime(ev);
       if (!raw) return "-";
       const d = new Date(raw);
       if (Number.isNaN(d.getTime())) return String(raw);
@@ -344,7 +738,643 @@
     }
 
     let rawEvents = [], lastDeviceInfo = null, replayList = [], stepIndex = 0;
-    let playTimer = null, pollTimer = null, polling = false, followLatest = true, lastTopEventKey = "";
+    let playTimer = null, pollTimer = null, leaseHeartbeatTimer = null, polling = false, followLatest = true, lastTopEventKey = "";
+    let activeTab = "overview", selectedFaultSlotIdx = 0, isPollingAllSlots = false;
+    const lazyCache = {};
+    const snapshotPollTimers = {};
+    const selectedRowByMenu = {};
+    const leaseState = { holder: null, expiresAt: 0, isOwner: false };
+
+    $("faultSlotSelect").innerHTML = FAULT_SLOTS.map((s) => `<option value="${s.slot - 1}">Slot #${s.slot} (${s.baseHex})</option>`).join("");
+
+    function parseRawUint16(raw) {
+      if (typeof raw === "number") return Number.isFinite(raw) ? (raw & 0xffff) : null;
+      const s = String(raw ?? "").trim();
+      if (!s || s === "-") return null;
+      const n = /^0x/i.test(s) ? parseInt(s, 16) : Number(s);
+      return Number.isFinite(n) ? (n & 0xffff) : null;
+    }
+
+    function toInt16(u16) {
+      return u16 & 0x8000 ? u16 - 0x10000 : u16;
+    }
+
+    function decodeDriveCoreField(addr, raw, fallbackNote = "") {
+      const a = String(addr || "").toUpperCase();
+      const val = parseRawUint16(raw);
+      if (val === null) return { summary: fallbackNote, fields: [], activeBits: [], isBitfield: false };
+
+      if (a === "0X6002") {
+        const modeCode = val & 0x3f;
+        const modeLabel = ELEVATOR_MODE_LABELS[modeCode] || `Reserved (${modeCode})`;
+        const reservedBits = [];
+        for (let b = 6; b <= 15; b++) if ((val >> b) & 1) reservedBits.push(`B${b}`);
+        return {
+          summary: `Mode ${modeCode}: ${modeLabel}${reservedBits.length ? ` • Res: ${reservedBits.join(",")}` : ""}`,
+          activeBits: [`M${modeCode}`],
+          isBitfield: false,
+          fields: [
+            ["Mode (Bit0~5)", `${modeCode} (${modeLabel})`],
+            ["Reserved (Bit6~15)", reservedBits.length ? reservedBits.join(", ") : "0"],
+            ["Hex / Bin", `0x${val.toString(16).toUpperCase().padStart(4, "0")} / ${val.toString(2).padStart(16, "0")}`],
+          ],
+        };
+      }
+
+      if (a === "0X6003") {
+        const running = (val >> 0) & 1;
+        const dirCode = (val >> 1) & 0x3;
+        const dirLabel = dirCode === 1 ? "Up" : dirCode === 2 ? "Down" : dirCode === 0 ? "No direction" : "Reserved";
+        const frontDoorCode = (val >> 3) & 0x7;
+        const backDoorCode = (val >> 6) & 0x7;
+        const doorCountCode = (val >> 9) & 1;
+        const frontLcCode = (val >> 10) & 0x3;
+        const backLcCode = (val >> 12) & 0x3;
+        const loadCode = (val >> 14) & 0x3;
+        const activeBits = [];
+        if (running) activeBits.push("RUN");
+        if (dirCode === 1) activeBits.push("UP");
+        if (dirCode === 2) activeBits.push("DN");
+        if (doorCountCode) activeBits.push("2-DOOR");
+        if (loadCode === 3) activeBits.push("OVERLOAD");
+        return {
+          summary: `${running ? "Running" : "Stop"} • Dir: ${dirLabel} • Front: ${DOOR_STATE_LABELS[frontDoorCode] ?? frontDoorCode} • Load: ${LOAD_STATE_LABELS[loadCode] ?? loadCode}`,
+          activeBits,
+          isBitfield: false,
+          fields: [
+            ["Running (Bit0)", running ? "1 (Running)" : "0 (Stop)"],
+            ["Direction (Bit1~2)", `${dirCode} (${dirLabel})`],
+            ["Front Door (Bit3~5)", `${frontDoorCode} (${DOOR_STATE_LABELS[frontDoorCode] ?? "Reserved"})`],
+            ["Back Door (Bit6~8)", `${backDoorCode} (${DOOR_STATE_LABELS[backDoorCode] ?? "Reserved"})`],
+            ["Door Count (Bit9)", doorCountCode ? "1 (Through/2)" : "0 (Single)"],
+            ["Front LC (Bit10~11)", `${frontLcCode} (${LC_STATE_LABELS[frontLcCode]})`],
+            ["Back LC (Bit12~13)", `${backLcCode} (${LC_STATE_LABELS[backLcCode]})`],
+            ["Car Load (Bit14~15)", `${loadCode} (${LOAD_STATE_LABELS[loadCode]})`],
+          ],
+        };
+      }
+
+      if (a === "0X6004") {
+        const activeBits = [];
+        const fields = [];
+        for (let b = 0; b < 16; b++) {
+          const on = Boolean((val >> b) & 1);
+          const lbl = SYSTEM_SIGNAL_BITS[b] || `Bit${b}`;
+          if (on) activeBits.push(`B${b}:${lbl}`);
+          fields.push([`Bit${b}`, `${on ? "1" : "0"} • ${lbl}`, on]);
+        }
+        return {
+          summary: activeBits.length ? activeBits.map((x) => x.split(":")[0]).join(", ") : "Tidak ada sinyal aktif",
+          activeBits: activeBits.map((x) => x.split(":")[0]),
+          isBitfield: true,
+          fields,
+        };
+      }
+
+      if (a === "0X600D") {
+        const activeBits = [];
+        const fields = [];
+        for (let b = 0; b < 16; b++) {
+          const on = Boolean((val >> b) & 1);
+          const lbl = COMM_STATUS_BITS[b] || (b >= 3 && b <= 13 ? "Reserved" : `Bit${b}`);
+          if (on && COMM_STATUS_BITS[b]) activeBits.push(`B${b}`);
+          if (COMM_STATUS_BITS[b] || on) fields.push([`Bit${b}`, `${on ? "1 (OK)" : "0"} • ${lbl}`, on]);
+        }
+        const names = Object.entries(COMM_STATUS_BITS)
+          .filter(([bit]) => (val >> Number(bit)) & 1)
+          .map(([, name]) => name);
+        return {
+          summary: names.length ? `OK: ${names.join(", ")}` : "Tidak ada link aktif",
+          activeBits,
+          isBitfield: true,
+          fields,
+        };
+      }
+
+      if (a === "0X600E") {
+        const minFloor = val & 0xff;
+        const maxFloor = (val >> 8) & 0xff;
+        return {
+          summary: `Min Floor: ${minFloor} • Max Floor: ${maxFloor}`,
+          activeBits: [`MIN:${minFloor}`, `MAX:${maxFloor}`],
+          isBitfield: false,
+          fields: [
+            ["Min Floor (Bit0~7)", String(minFloor)],
+            ["Max Floor (Bit8~15)", String(maxFloor)],
+            ["Hex", `0x${val.toString(16).toUpperCase().padStart(4, "0")}`],
+          ],
+        };
+      }
+
+      return { summary: fallbackNote, fields: [], activeBits: [], isBitfield: false };
+    }
+
+    function getPinDesc(addr, label) {
+      const a = String(addr || "").toUpperCase();
+      if (a === "0X6204") return CTB_INPUT_DEFAULTS[label] || "Disabled (Group FH)";
+      if (a === "0X6206") return CTB_OUTPUT_DEFAULTS[label] || "Disabled (Group FH)";
+      return MAINBOARD_PIN_DESC[label] || "";
+    }
+
+    function getBitSpec(addr, name) {
+      const a = String(addr).toUpperCase();
+      const rangeMatch = String(name).match(/(\d+)\s*[-~]\s*(\d+)/);
+      if (rangeMatch) {
+        const start = Number(rangeMatch[1]);
+        const end = Number(rangeMatch[2]);
+        if (end - start === 15 && start >= 1 && end <= 64) {
+          return { mode: "floor", labels: Array.from({ length: 16 }, (_, i) => `L${start + i}`) };
+        }
+      }
+      if (a === "0X6200" || a === "0X6204") return { mode: "io", labels: Array.from({ length: 16 }, (_, i) => `X${i + 1}`) };
+      if (a === "0X6201" || a === "0X6205") return { mode: "io", labels: Array.from({ length: 16 }, (_, i) => `X${i + 17}`) };
+      if (a === "0X6203" || a === "0X6206") return { mode: "io", labels: Array.from({ length: 16 }, (_, i) => `Y${i + 1}`) };
+      if (a === "0X6202") return { mode: "io", labels: Array.from({ length: 16 }, (_, i) => i < 5 ? `HV_X${i + 1}` : `B${i}`) };
+      if (a.startsWith("0X61") || a.startsWith("0X62")) return { mode: "bits", labels: Array.from({ length: 16 }, (_, i) => `B${i}`) };
+      return null;
+    }
+
+    function decodeBitSpec(raw, addr, name) {
+      const spec = getBitSpec(addr, name);
+      const val = parseRawUint16(raw);
+      if (!spec || val === null) return null;
+      const a = String(addr).toUpperCase();
+      const bits = spec.labels.map((label, i) => {
+        const on = Boolean((val >> i) & 1);
+        const alias = a === "0X6200" && i === 12 ? " / X25" : a === "0X6200" && i === 13 ? " / X26" : a === "0X6200" && i === 14 ? " / X27" : "";
+        return { bit: i, label: `${label}${alias}`, baseLabel: label, on, desc: getPinDesc(addr, label) };
+      });
+      return { val, mode: spec.mode, bits, active: bits.filter((b) => b.on).map((b) => b.label) };
+    }
+
+    function buildPinMaskFromIoSnapshot(rows = []) {
+      const byAddr = Object.fromEntries((rows || []).map((r) => [String(r.addr).toUpperCase(), r.raw]));
+      const v6200 = parseRawUint16(byAddr["0X6200"]);
+      if (v6200 === null) return "";
+      const x13 = (v6200 >> 12) & 1, x14 = (v6200 >> 13) & 1, x15 = (v6200 >> 14) & 1;
+      const bitMap = {
+        X1: (v6200 >> 0) & 1, X2: (v6200 >> 1) & 1, X3: (v6200 >> 2) & 1, X4: (v6200 >> 3) & 1,
+        X5: (v6200 >> 4) & 1, X6: (v6200 >> 5) & 1, X7: (v6200 >> 6) & 1, X8: (v6200 >> 7) & 1,
+        X9: (v6200 >> 8) & 1, X10: (v6200 >> 9) & 1, X11: (v6200 >> 10) & 1, X12: (v6200 >> 11) & 1,
+        X25: x13, X26: x14, X27: x15,
+      };
+      return PIN_LABELS.map((lbl) => (bitMap[lbl] ? "1" : "0")).join("");
+    }
+
+    function renderBitInspector(menu, row) {
+      const box = $(`inspector-${menu}`);
+      if (!box) return;
+      if (!row) {
+        box.innerHTML = `<div class="sub">Klik baris pada tabel untuk membuka Bit Inspector 16-bit.</div>`;
+        return;
+      }
+
+      if (menu === "drive" && ["0X6002", "0X6003", "0X6004", "0X600D", "0X600E"].includes(String(row.addr).toUpperCase())) {
+        const info = decodeDriveCoreField(row.addr, row.raw, row.dec);
+        const copyText = info.summary || row.dec;
+        const fieldHtml = info.fields.map((f) => {
+          const [k, v, on] = f;
+          return `<div class="field-kv" style="${on ? "border-color:rgba(22,163,74,0.5);background:rgba(22,163,74,0.08)" : ""}"><small>${esc(k)}</small><b>${esc(v)}</b></div>`;
+        }).join("");
+        box.innerHTML = `
+          <div class="bit-inspector-head">
+            <span>Drive Core Decoder • <span class="mono">${esc(row.addr)}</span> ${esc(row.name)} (Raw: <span class="mono">${esc(row.raw)}</span>)</span>
+            <div class="controls">
+              <span class="sub">${esc(copyText)}</span>
+              <button type="button" id="copyBits-${menu}">Salin Decode</button>
+            </div>
+          </div>
+          <div class="field-grid">${fieldHtml}</div>
+        `;
+        const copyBtn = $(`copyBits-${menu}`);
+        if (copyBtn) copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(copyText); copyBtn.textContent = "Tersalin"; } catch {} });
+        return;
+      }
+
+      const decoded = decodeBitSpec(row.raw, row.addr, row.name);
+      const activeText = decoded ? (decoded.active.length ? decoded.active.join(", ") : "Tidak ada bit aktif") : row.dec;
+      const cellsHtml = decoded
+        ? decoded.bits.map((b) => `<div class="bit-cell ${b.on ? "on" : ""}" title="${esc(b.desc || b.label)}"><div class="bit-cell-top"><span>${esc(b.label)}</span><span>${b.on ? "1" : "0"}</span></div>${b.desc ? `<div class="bit-cell-sub">${esc(b.desc)}</div>` : ""}</div>`).join("")
+        : `<div class="sub" style="grid-column:1/-1">Alamat ini bukan bitmask 16-bit. Nilai decode: <b class="mono">${esc(row.dec)}</b></div>`;
+
+      box.innerHTML = `
+        <div class="bit-inspector-head">
+          <span>Bit Inspector • <span class="mono">${esc(row.addr)}</span> ${esc(row.name)} (Raw: <span class="mono">${esc(row.raw)}</span>)</span>
+          <div class="controls">
+            <span class="sub">Aktif (${decoded ? decoded.active.length : 0}): ${esc(activeText)}</span>
+            <button type="button" id="copyBits-${menu}">Salin Bit Aktif</button>
+          </div>
+        </div>
+        <div class="bit-grid-16">${cellsHtml}</div>
+      `;
+      const copyBtn = $(`copyBits-${menu}`);
+      if (copyBtn) copyBtn.addEventListener("click", async () => { try { await navigator.clipboard.writeText(activeText); copyBtn.textContent = "Tersalin"; } catch {} });
+    }
+
+    function parseFaultSlotValues(slotObj, valuesMap = {}) {
+      if (!valuesMap || typeof valuesMap !== "object") return null;
+      const entries = FAULT_OFFSETS.map(([off, label, type, scale, signed]) => {
+        const addr = `0x${(slotObj.base + off).toString(16).toUpperCase().padStart(4, "0")}`;
+        const rawEntry = valuesMap[addr];
+        const rawU16 = parseRawUint16(rawEntry?.raw ?? rawEntry);
+        if (rawU16 === null) return { off, addr, label, type, raw: "-", valText: "-" };
+        const num = signed ? toInt16(rawU16) * scale : rawU16 * scale;
+        const valText = scale === 1 ? String(Math.round(num)) : num.toFixed(scale === 0.001 ? 3 : 2);
+        return { off, addr, label, type, raw: `0x${rawU16.toString(16).toUpperCase().padStart(4, "0")}`, valText, rawU16 };
+      });
+      const hasAny = entries.some((e) => e.rawU16 !== undefined);
+      if (!hasAny) return null;
+      const code = entries[0]?.rawU16 ?? 0;
+      const sub = entries[1]?.rawU16 ?? 0;
+      const dateRaw = entries[2]?.rawU16 ?? 0;
+      const timeRaw = entries[3]?.rawU16 ?? 0;
+      return {
+        slot: slotObj.slot,
+        baseHex: slotObj.baseHex,
+        code,
+        sub,
+        dateTime: dateRaw || timeRaw ? `${dateRaw} / ${(timeRaw * 0.01).toFixed(2)}` : "-",
+        entries,
+      };
+    }
+
+    function renderFaultSlotDetail(parsed) {
+      const box = $("faultSlotDetail");
+      if (!box) return;
+      if (!parsed) {
+        box.innerHTML = `<div class="sub">Slot ini belum memiliki snapshot 0xE000–0xE91D. Klik <b>Poll Slot</b> atau <b>Poll Semua (10 Slot)</b>.</div>`;
+        return;
+      }
+      const pick = (off) => parsed.entries.find((e) => e.off === off)?.valText ?? "-";
+      const endHex = `0x${(parseInt(parsed.baseHex, 16) + 0x1D).toString(16).toUpperCase()}`;
+      box.innerHTML = `
+        <div class="bit-inspector-head">
+          <span>Detail Slot #${parsed.slot} (${parsed.baseHex}–${endHex}) • <b>${esc(fmtCode(parsed.code, parsed.sub))}</b></span>
+          <span class="sub">Tgl/Jam: ${esc(parsed.dateTime)}</span>
+        </div>
+        <div class="fault-detail-grid">
+          <div class="fault-kv"><small>Set / Feedback Speed</small><b>${esc(pick(0x06))} / ${esc(pick(0x07))}</b></div>
+          <div class="fault-kv"><small>Bus Voltage</small><b>${esc(pick(0x08))} V</b></div>
+          <div class="fault-kv"><small>Location / Out Curr</small><b>${esc(pick(0x09))} / ${esc(pick(0x0A))} A</b></div>
+          <div class="fault-kv"><small>Battery SOC / Volt</small><b>${esc(pick(0x11))}% / ${esc(pick(0x12))} V</b></div>
+          <div class="fault-kv"><small>Bat Curr / Temp</small><b>${esc(pick(0x13))} A / ${esc(pick(0x14))} °C</b></div>
+          <div class="fault-kv"><small>Input State 1–2</small><b>${esc(pick(0x15))} / ${esc(pick(0x16))}</b></div>
+          <div class="fault-kv"><small>Output State 1–2</small><b>${esc(pick(0x19))} / ${esc(pick(0x1A))}</b></div>
+          <div class="fault-kv"><small>CTB In / Out</small><b>${esc(pick(0x1B))} / ${esc(pick(0x1C))}</b></div>
+        </div>
+      `;
+    }
+
+    function renderFaultHistoryPanel() {
+      const dev = $("deviceSelect").value;
+      const snapCache = lazyCache[`${dev}:fault_history`];
+      const valuesMap = snapCache?.valuesMap || {};
+      const parsedSlots = FAULT_SLOTS.map((s) => ({ slotObj: s, parsed: parseFaultSlotValues(s, valuesMap) }));
+      const hasSnapData = parsedSlots.some((x) => Boolean(x.parsed));
+
+      const tbody = $("faultHistoryBody");
+      if (!tbody) return;
+
+      if (hasSnapData) {
+        if (!isPollingAllSlots) {
+          $("faultSlotStatus").textContent = `Live Snapshot • ${fmtTime(new Date(snapCache.ts).toISOString())}`;
+        }
+        tbody.innerHTML = parsedSlots.map(({ slotObj, parsed }, idx) => {
+          const isSel = idx === selectedFaultSlotIdx;
+          const codeLbl = parsed ? fmtCode(parsed.code, parsed.sub) : "-";
+          const infoLbl = parsed ? `Tgl/Jam: ${parsed.dateTime}` : "Belum di-poll";
+          return `<tr class="slot-row ${isSel ? "selected" : ""}" data-slot-idx="${idx}"><td>#${slotObj.slot}</td><td class="mono">${esc(slotObj.baseHex)}</td><td style="color:#b91c1c;font-weight:700">${esc(codeLbl)}</td><td>${esc(infoLbl)}</td></tr>`;
+        }).join("");
+        tbody.querySelectorAll("tr.slot-row").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            selectedFaultSlotIdx = Number(tr.dataset.slotIdx) || 0;
+            $("faultSlotSelect").value = String(selectedFaultSlotIdx);
+            renderFaultHistoryPanel();
+          });
+        });
+        renderFaultSlotDetail(parsedSlots[selectedFaultSlotIdx]?.parsed || null);
+        return;
+      }
+
+      if (!isPollingAllSlots) $("faultSlotStatus").textContent = "Fallback Event Log";
+      const faultRows = [];
+      rawEvents.forEach((ev, rawIdx) => {
+        if (ev.category === "FAULT" || ev.category === "RECOVERY") {
+          const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
+          faultRows.push(`<tr data-idx="${replayIdx}"><td>#${faultRows.length + 1}</td><td class="mono">0xE000</td><td style="color:#b91c1c;font-weight:700">${esc(fmtCode(ev.fault_code, ev.subcode))}</td><td>${esc(fmtTime(ev))} • ${esc(ev.details)}</td></tr>`);
+        }
+      });
+      tbody.innerHTML = faultRows.join("") || `<tr><td colspan="4" class="sub">Belum ada riwayat fault.</td></tr>`;
+      bindRowJump(tbody);
+      renderFaultSlotDetail(null);
+    }
+
+    async function pollFaultHistorySlot(slotIdx = 0, { manageStatus = true, startPoll = true } = {}) {
+      const slotObj = FAULT_SLOTS[slotIdx] || FAULT_SLOTS[0];
+      selectedFaultSlotIdx = slotObj.slot - 1;
+      const dev = $("deviceSelect").value;
+      const cacheKey = `${dev}:fault_history`;
+      if (manageStatus) $("faultSlotStatus").textContent = `Polling Slot #${slotObj.slot} (${slotObj.baseHex})...`;
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/commands`, {
+          method: "POST",
+          headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({
+            device_id: dev, type: "READ_PARAMS", menu: "fault_history", cmd: "0x64",
+            chunks: slotObj.chunks, max_words_per_frame: 16, ttl_sec: 60,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 409) { if (manageStatus) $("faultSlotStatus").textContent = "Diblokir (409): lock aktif"; fetchLease(); return null; }
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        if (data?.values && typeof data.values === "object" && Object.keys(data.values).length) {
+          lazyCache[cacheKey] = { ts: Date.now(), valuesMap: { ...(lazyCache[cacheKey]?.valuesMap || {}), ...data.values }, source: "worker", hasLiveData: true, updatedAt: data.snapshot_updated_at || lazyCache[cacheKey]?.updatedAt || "" };
+          renderFaultHistoryPanel();
+        }
+        if (data?.command_id && startPoll) startSnapshotPoll(dev, "fault_history", cacheKey, data.snapshot_updated_at || "");
+        return data;
+      } catch (err) {
+        if (manageStatus) $("faultSlotStatus").textContent = `Error: ${err?.message || "Gagal"}`;
+        return null;
+      }
+    }
+
+    async function waitForSlotSnapshot(dev, baseHex, prevUpdatedAt, timeoutMs = 18000) {
+      const start = Date.now();
+      while (Date.now() - start < timeoutMs) {
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent(dev)}/snapshots?menu=fault_history`, { headers: authHeaders() });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            const snap = data?.snapshots?.[0];
+            const vals = snap?.values_json || {};
+            const updatedAt = snap?.updated_at || "";
+            if (Object.prototype.hasOwnProperty.call(vals, baseHex) && updatedAt && updatedAt !== prevUpdatedAt) {
+              lazyCache[`${dev}:fault_history`] = {
+                ts: Date.now(),
+                valuesMap: { ...(lazyCache[`${dev}:fault_history`]?.valuesMap || {}), ...vals },
+                source: "worker", hasLiveData: true, updatedAt,
+              };
+              renderFaultHistoryPanel();
+              return true;
+            }
+          }
+        } catch {}
+        await new Promise((r) => setTimeout(r, 1500));
+      }
+      return false;
+    }
+
+    async function pollAllFaultSlots() {
+      if (isPollingAllSlots) return;
+      isPollingAllSlots = true;
+      const dev = $("deviceSelect").value;
+      const cacheKey = `${dev}:fault_history`;
+      stopSnapshotPoll(cacheKey);
+      updateLeaseUi();
+
+      let okCount = 0;
+      for (let i = 0; i < FAULT_SLOTS.length; i++) {
+        if (!getToken() || $("deviceSelect").value !== dev) break;
+        const slotObj = FAULT_SLOTS[i];
+        const prevUpdatedAt = lazyCache[cacheKey]?.updatedAt || "";
+        $("faultSlotStatus").textContent = `Batch ${i + 1}/10 (${slotObj.baseHex})...`;
+        const created = await pollFaultHistorySlot(i, { manageStatus: false, startPoll: false });
+        if (!created) continue;
+        if (await waitForSlotSnapshot(dev, slotObj.baseHex, prevUpdatedAt, 18000)) okCount++;
+      }
+
+      isPollingAllSlots = false;
+      $("faultSlotStatus").textContent = `Selesai: ${okCount}/10 slot ter-update`;
+      updateLeaseUi();
+    }
+
+    $("pollFaultSlotBtn").addEventListener("click", () => pollFaultHistorySlot(Number($("faultSlotSelect").value || 0)));
+    $("pollAllFaultSlotsBtn").addEventListener("click", pollAllFaultSlots);
+    $("faultSlotSelect").addEventListener("change", (e) => { selectedFaultSlotIdx = Number(e.target.value) || 0; renderFaultHistoryPanel(); });
+
+    function updateLeaseUi() {
+      const active = leaseState.holder && leaseState.expiresAt > Date.now();
+      const pill = $("leasePill");
+      if (!active) {
+        pill.className = "pill warn"; pill.innerHTML = `<i class="dot"></i> LEASE: UNLOCKED`;
+        $("acquireLeaseBtn").disabled = false; $("releaseLeaseBtn").disabled = true;
+      } else if (leaseState.isOwner) {
+        const rem = Math.max(0, Math.ceil((leaseState.expiresAt - Date.now()) / 1000));
+        pill.className = "pill ok"; pill.innerHTML = `<i class="dot"></i> LOCK: ANDA (${rem}s)`;
+        $("acquireLeaseBtn").disabled = true; $("releaseLeaseBtn").disabled = false;
+      } else {
+        pill.className = "pill err"; pill.innerHTML = `<i class="dot"></i> READ-ONLY (${leaseState.holder})`;
+        $("acquireLeaseBtn").disabled = true; $("releaseLeaseBtn").disabled = true;
+      }
+      const lockedByOther = Boolean(active && !leaseState.isOwner);
+      document.querySelectorAll("[data-lazy-menu]").forEach((btn) => { btn.disabled = lockedByOther; });
+      $("pollFaultSlotBtn").disabled = lockedByOther || isPollingAllSlots;
+      $("pollAllFaultSlotsBtn").disabled = lockedByOther || isPollingAllSlots;
+    }
+
+    function startLeaseHeartbeat() {
+      clearInterval(leaseHeartbeatTimer);
+      leaseHeartbeatTimer = setInterval(async () => {
+        if (!getToken() || !leaseState.isOwner || leaseState.expiresAt <= Date.now()) return;
+        try {
+          const res = await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent($("deviceSelect").value)}/lease/heartbeat`, {
+            method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify({ ttl_sec: 180 }),
+          });
+          if (res.ok) {
+            const data = await res.json().catch(() => ({}));
+            if (data?.lease?.expires_at) leaseState.expiresAt = Date.parse(data.lease.expires_at) || leaseState.expiresAt;
+          } else fetchLease();
+        } catch {}
+        updateLeaseUi();
+      }, 60000);
+    }
+
+    async function fetchLease() {
+      if (!getToken()) return;
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent($("deviceSelect").value)}/lease`, { headers: authHeaders() });
+        if (!res.ok) return updateLeaseUi();
+        const data = await res.json();
+        if (data?.lease && Date.parse(data.lease.expires_at || 0) > Date.now()) {
+          leaseState.holder = data.lease.holder || null;
+          leaseState.expiresAt = Date.parse(data.lease.expires_at || 0) || 0;
+          leaseState.isOwner = Boolean(data.is_owner);
+        } else {
+          leaseState.holder = null; leaseState.expiresAt = 0; leaseState.isOwner = false;
+        }
+      } catch {}
+      updateLeaseUi();
+    }
+
+    $("acquireLeaseBtn").addEventListener("click", async () => {
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent($("deviceSelect").value)}/lease/acquire`, {
+          method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ ttl_sec: 180, reason: "LAZY_INSPECT" }),
+        });
+        if (res.status === 409) { alert("Device sedang di-lock sesi operator lain (Read-Only)."); return fetchLease(); }
+        if (res.ok) {
+          const data = await res.json();
+          leaseState.holder = data.lease?.holder || "operator";
+          leaseState.expiresAt = Date.parse(data.lease?.expires_at || 0) || (Date.now() + 180000);
+          leaseState.isOwner = true;
+          updateLeaseUi();
+        }
+      } catch {}
+    });
+
+    async function releaseLeaseRequest() {
+      try { await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent($("deviceSelect").value)}/lease/release`, { method: "POST", headers: authHeaders() }); } catch {}
+      leaseState.holder = null; leaseState.expiresAt = 0; leaseState.isOwner = false;
+      updateLeaseUi();
+    }
+    $("releaseLeaseBtn").addEventListener("click", releaseLeaseRequest);
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const tab = btn.dataset.tab;
+        activeTab = tab;
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+        document.querySelectorAll(".tab-panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${tab}`));
+        if (ADDRESS_CATALOG[tab]) triggerLazyPoll(tab, false);
+      });
+    });
+
+    function buildRowsFromCatalog(menu, valuesMap = {}) {
+      const cat = ADDRESS_CATALOG[menu];
+      if (!cat) return [];
+      return cat.items.map(([addr, name, unit, note]) => {
+        const v = valuesMap[addr];
+        return { addr, name, unit, raw: v?.raw ?? "-", dec: v?.dec ?? note };
+      });
+    }
+
+    function renderLazyMenu(menu, entry) {
+      const statusEl = $(`status-${menu}`);
+      if (statusEl) statusEl.textContent = `${entry.source === "worker" ? "Live Snapshot" : "Catalog/Cache"} • ${fmtTime(new Date(entry.ts).toISOString())}`;
+      if (menu === "io") {
+        const snapMask = buildPinMaskFromIoSnapshot(entry.rows);
+        const fallbackMask = String(rawEvents[0]?.meta?.telemetry?.inputs?.x1_x27 || "");
+        const mask = snapMask || fallbackMask;
+        $("ioPinsGridLazy").innerHTML = PIN_LABELS.map((lbl, i) => {
+          const on = mask[i] === "1";
+          const desc = MAINBOARD_PIN_DESC[lbl] || "";
+          return `<div class="io-pin ${on ? "on" : ""}" title="${esc(`${lbl}: ${desc}`)}"><div class="io-pin-meta"><span>${lbl}</span><span class="io-pin-desc">${esc(desc)}</span></div><span class="lamp-wrap"><i class="lamp ${on ? "on" : "off"}"></i>${on ? "NYALA" : "MATI"}</span></div>`;
+        }).join("");
+      }
+
+      const rows = entry.rows || [];
+      const selectedAddr = selectedRowByMenu[menu] || rows.find((r) => decodeBitSpec(r.raw, r.addr, r.name)?.active?.length)?.addr || rows[0]?.addr;
+      const tbody = $(`body-${menu}`);
+      if (tbody) {
+        tbody.innerHTML = rows.map((r) => {
+          const addrUpper = String(r.addr).toUpperCase();
+          const driveInfo = menu === "drive" ? decodeDriveCoreField(r.addr, r.raw, r.dec) : null;
+          if (driveInfo && driveInfo.fields.length) {
+            const pills = driveInfo.activeBits.length ? `<div class="bit-chip-inline">${driveInfo.activeBits.map((lbl) => `<span class="bit-pill">${esc(lbl)}</span>`).join("")}</div>` : "";
+            const isSel = r.addr === selectedAddr;
+            return `<tr class="lazy-row ${isSel ? "selected" : ""}" data-addr="${esc(r.addr)}"><td class="mono"><b>${esc(r.addr)}</b></td><td>${esc(r.name)}</td><td class="mono">${esc(r.unit)}</td><td class="mono">${esc(r.raw)}</td><td>${esc(driveInfo.summary)}${pills}</td></tr>`;
+          }
+          const decoded = decodeBitSpec(r.raw, r.addr, r.name);
+          const pills = decoded && decoded.active.length ? `<div class="bit-chip-inline">${decoded.active.map((lbl) => `<span class="bit-pill">${esc(lbl)}</span>`).join("")}</div>` : "";
+          const descText = decoded ? `${decoded.active.length ? "Aktif" : "Kosong"} (${esc(r.dec)})` : esc(r.dec);
+          const isSel = r.addr === selectedAddr;
+          return `<tr class="lazy-row ${isSel ? "selected" : ""}" data-addr="${esc(r.addr)}"><td class="mono"><b>${esc(r.addr)}</b></td><td>${esc(r.name)}</td><td class="mono">${esc(r.unit)}</td><td class="mono">${esc(r.raw)}</td><td>${descText}${pills}</td></tr>`;
+        }).join("");
+
+        tbody.querySelectorAll("tr.lazy-row").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const addr = tr.dataset.addr;
+            selectedRowByMenu[menu] = addr;
+            tbody.querySelectorAll("tr.lazy-row").forEach((x) => x.classList.toggle("selected", x.dataset.addr === addr));
+            renderBitInspector(menu, rows.find((x) => x.addr === addr));
+          });
+        });
+      }
+      renderBitInspector(menu, rows.find((x) => x.addr === selectedAddr) || rows[0] || null);
+    }
+
+    function stopSnapshotPoll(cacheKey) {
+      if (snapshotPollTimers[cacheKey]) { clearInterval(snapshotPollTimers[cacheKey]); delete snapshotPollTimers[cacheKey]; }
+    }
+
+    function startSnapshotPoll(dev, menu, cacheKey, prevUpdatedAt = "") {
+      stopSnapshotPoll(cacheKey);
+      let attempts = 0;
+      const statusEl = $(`status-${menu}`);
+      snapshotPollTimers[cacheKey] = setInterval(async () => {
+        attempts++;
+        try {
+          const sRes = await fetch(`${API_BASE}/api/v1/devices/${encodeURIComponent(dev)}/snapshots?menu=${encodeURIComponent(menu)}`, { headers: authHeaders() });
+          if (sRes.ok) {
+            const sData = await sRes.json().catch(() => ({}));
+            const snap = sData?.snapshots?.[0];
+            const vals = snap?.values_json;
+            const updatedAt = snap?.updated_at || "";
+            if (vals && Object.keys(vals).length && (updatedAt !== prevUpdatedAt || !lazyCache[cacheKey]?.hasLiveData)) {
+              if (menu === "fault_history") {
+                lazyCache[cacheKey] = { ts: Date.now(), valuesMap: { ...(lazyCache[cacheKey]?.valuesMap || {}), ...vals }, source: "worker", hasLiveData: true, updatedAt };
+                renderFaultHistoryPanel();
+              } else {
+                const entry = { ts: Date.now(), rows: buildRowsFromCatalog(menu, vals), source: "worker", hasLiveData: true };
+                lazyCache[cacheKey] = entry;
+                renderLazyMenu(menu, entry);
+              }
+              stopSnapshotPoll(cacheKey);
+              return;
+            }
+          }
+        } catch {}
+        if (attempts >= 6) {
+          stopSnapshotPoll(cacheKey);
+          if (menu === "fault_history") $("faultSlotStatus").textContent = "Timeout menunggu balasan ESP";
+          else if (statusEl && activeTab === menu) statusEl.textContent = "Timeout menunggu balasan ESP (cek /commands/next)";
+        }
+      }, 2000);
+    }
+
+    async function triggerLazyPoll(menu, force = false) {
+      const cat = ADDRESS_CATALOG[menu];
+      if (!cat) return;
+      const dev = $("deviceSelect").value;
+      const cacheKey = `${dev}:${menu}`;
+      const cached = lazyCache[cacheKey];
+      const statusEl = $(`status-${menu}`);
+
+      if (!force && cached && (Date.now() - cached.ts) < cat.ttlMs) { renderLazyMenu(menu, cached); return; }
+      if (statusEl) statusEl.textContent = "Mengirim READ_PARAMS...";
+
+      try {
+        const res = await fetch(`${API_BASE}/api/v1/commands`, {
+          method: "POST", headers: authHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ device_id: dev, type: "READ_PARAMS", menu, cmd: "0x64", chunks: cat.chunks, max_words_per_frame: 16, ttl_sec: Math.round(cat.ttlMs / 1000) }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (res.status === 409) { if (statusEl) statusEl.textContent = `Diblokir (409): ${data.error || "sedang di-lock operator lain"}`; return fetchLease(); }
+        if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
+
+        const hasSnap = data?.values && typeof data.values === "object" && Object.keys(data.values).length > 0;
+        if (hasSnap) {
+          const entry = { ts: Date.now(), rows: buildRowsFromCatalog(menu, data.values), source: "worker", hasLiveData: true };
+          lazyCache[cacheKey] = entry;
+          renderLazyMenu(menu, entry);
+        } else if (!cached) {
+          renderLazyMenu(menu, { ts: Date.now(), rows: buildRowsFromCatalog(menu, {}), source: "catalog", hasLiveData: false });
+        }
+
+        if (data?.command_id) {
+          if (statusEl) statusEl.textContent = `PENDING (${String(data.command_id).slice(0, 8)}) — menunggu ESP...`;
+          startSnapshotPoll(dev, menu, cacheKey, data.snapshot_updated_at || "");
+        }
+      } catch (err) {
+        if (statusEl) statusEl.textContent = `Error: ${err?.message || "Gagal menghubungi Worker"}`;
+        if (!cached) renderLazyMenu(menu, { ts: Date.now(), rows: buildRowsFromCatalog(menu, {}), source: "catalog", hasLiveData: false });
+      }
+    }
+
+    document.querySelectorAll("[data-lazy-menu]").forEach((btn) => btn.addEventListener("click", () => triggerLazyPoll(btn.dataset.lazyMenu, true)));
 
     function extractFloorFromText(ev) {
       const m = `${ev?.transition || ""} ${ev?.details || ""}`.match(/L(?:antai|t)?\s*0?([1-6])/i);
@@ -374,8 +1404,31 @@
       const batVolt = Number.isFinite(Number(tel.bat_volt_v)) ? Number(tel.bat_volt_v) : 0;
       const batCurr = Number.isFinite(Number(tel.bat_curr_a)) ? Number(tel.bat_curr_a) : 0;
       const batSoh = Number.isFinite(Number(tel.bat_soh)) ? Number(tel.bat_soh) : null;
-      let rs485Linked = typeof tel.rs485_linked === "boolean" ? tel.rs485_linked : (/\bRS485:LINKED\b/i.test(txt) ? true : (/\bRS485:NO_REPLY\b/i.test(txt) ? false : null));
+      const rs485Linked = typeof tel.rs485_linked === "boolean" ? tel.rs485_linked : (/\bRS485:LINKED\b/i.test(txt) ? true : (/\bRS485:NO_REPLY\b/i.test(txt) ? false : null));
       return { floor, speed, posM, liftMode, maintMode, doorLockOk, safetyOk, chgVolt, chgStatusLbl, batPct, batVolt, batCurr, batSoh, rs485Linked };
+    }
+
+    function renderNetworkCard(latest, espOffline) {
+      const meta = latest?.meta && typeof latest.meta === "object" ? latest.meta : {};
+      const net = meta.network || meta.telemetry?.network || null;
+      const rssi = Number.isFinite(Number(net?.rssi_dbm)) ? Number(net.rssi_dbm) : null;
+      const qualRaw = Number.isFinite(Number(net?.quality_pct)) ? Number(net.quality_pct) : null;
+      const qual = qualRaw !== null
+        ? Math.max(0, Math.min(100, Math.round(qualRaw)))
+        : (rssi !== null ? Math.max(0, Math.min(100, 2 * (rssi + 100))) : null);
+      const sigLbl = qual === null ? "-" : qual >= 70 ? "Sangat Baik" : qual >= 45 ? "Cukup" : "Lemah";
+
+      if (!latest || espOffline || net?.connected === false) {
+        $("netSsid").textContent = net?.ssid ? `${net.ssid} (Putus)` : "Terputus";
+        $("netSignal").textContent = rssi !== null ? `0% (${rssi} dBm)` : "-";
+        $("netIpCh").textContent = net?.ip ? `${net.ip}` : "-";
+        return;
+      }
+
+      $("netSsid").textContent = net?.ssid || "-";
+      $("netSignal").textContent = rssi !== null ? `${qual}% (${rssi} dBm • ${sigLbl})` : "-";
+      const chPart = Number.isFinite(Number(net?.channel)) ? ` • CH ${net.channel}` : "";
+      $("netIpCh").textContent = net?.ip ? `${net.ip}${chPart}` : (chPart ? chPart.slice(3) : "-");
     }
 
     function renderCommAndIo(latest) {
@@ -391,34 +1444,36 @@
       setComm("commDriver", Boolean(comm.driver_board)); setComm("commCarTop", Boolean(comm.car_top));
       setComm("commIot", Boolean(comm.iot)); setComm("commCharger", Boolean(comm.charger)); setComm("commBms", Boolean(comm.battery_bms));
 
-      const mask = String(io.x1_x27 || "");
+      const ioCache = lazyCache[`${$("deviceSelect").value}:io`];
+      const snapMask = ioCache ? buildPinMaskFromIoSnapshot(ioCache.rows) : "";
+      const rawMask = String(io.x1_x27 || "");
+      const mask = snapMask || (rawMask.length >= 15 ? rawMask.slice(0, 15) : rawMask);
+
       const grid = $("ioPinsGrid");
       if (!grid) return;
-      let html = "";
-      for (let i = 0; i < PIN_LABELS.length; i++) {
+      grid.innerHTML = PIN_LABELS.map((lbl, i) => {
         const active = mask[i] === "1";
         const stateText = active ? "NYALA" : "MATI";
-        html += `<div class="io-pin ${active ? "on" : ""}" title="${PIN_LABELS[i]}: ${stateText}"><span>${PIN_LABELS[i]}</span><span class="lamp-wrap" style="color:${active ? "#15803d" : "var(--muted)"}"><i class="lamp ${active ? "on" : "off"}"></i>${stateText}</span></div>`;
-      }
-      grid.innerHTML = html;
+        const desc = MAINBOARD_PIN_DESC[lbl] || "";
+        return `<div class="io-pin ${active ? "on" : ""}" title="${esc(`${lbl}: ${desc}`)}"><div class="io-pin-meta"><span>${lbl}</span><span class="io-pin-desc">${esc(desc)}</span></div><span class="lamp-wrap" style="color:${active ? "#15803d" : "var(--muted)"}"><i class="lamp ${active ? "on" : "off"}"></i>${stateText}</span></div>`;
+      }).join("");
       $("ioMeta").textContent = latest ? `LAST: ${fmtTime(latest)}` : "UPDATE TIAP HEARTBEAT";
     }
 
     function stopPlay() { clearInterval(playTimer); playTimer = null; $("playBtn").textContent = "▶ Play Replay"; }
-    function startPoll() { clearInterval(pollTimer); polling = true; $("connectBtn").classList.add("active"); $("connectBtn").textContent = "Hubungkan"; pollTimer = setInterval(fetchEvents, 10000); }
+    function startPoll() { clearInterval(pollTimer); polling = true; $("connectBtn").classList.add("active"); $("connectBtn").textContent = "Hubungkan"; pollTimer = setInterval(() => { fetchEvents(); fetchLease(); }, 10000); }
     function stopPoll() { clearInterval(pollTimer); pollTimer = null; polling = false; $("connectBtn").classList.remove("active"); $("connectBtn").textContent = "Putus"; }
 
     function unlockApp() {
-      $("loginGate").classList.add("hidden");
-      $("appShell").style.display = "block";
-      followLatest = true;
-      fetchDeviceOptions();
-      fetchEvents();
-      startPoll();
+      $("loginGate").classList.add("hidden"); $("appShell").style.display = "block";
+      followLatest = true; fetchDeviceOptions(); fetchEvents(); fetchLease(); startPoll(); startLeaseHeartbeat();
     }
 
     function lockApp(msg = "") {
-      stopPlay(); stopPoll(); sessionStorage.removeItem(SESSION_KEY);
+      stopPlay(); stopPoll(); clearInterval(leaseHeartbeatTimer); leaseHeartbeatTimer = null;
+      isPollingAllSlots = false;
+      Object.keys(snapshotPollTimers).forEach(stopSnapshotPoll);
+      sessionStorage.removeItem(SESSION_KEY);
       $("settingsModal").classList.remove("open"); $("appShell").style.display = "none";
       $("loginGate").classList.remove("hidden"); $("loginPass").value = ""; $("loginErr").textContent = msg;
     }
@@ -450,48 +1505,37 @@
         const data = await res.json();
         if (!res.ok || !data.ok || !data.token) throw new Error(data.error || `HTTP ${res.status}`);
         sessionStorage.setItem(SESSION_KEY, data.token);
-        $("loginErr").textContent = "";
-        unlockApp();
+        $("loginErr").textContent = ""; unlockApp();
       } catch (ex) { $("loginErr").textContent = ex.message || "Login gagal."; }
     });
 
-    $("logoutBtn").addEventListener("click", () => lockApp(""));
+    $("logoutBtn").addEventListener("click", async () => { if (leaseState.isOwner) await releaseLeaseRequest(); lockApp(""); });
 
     function updateTopCards(events) {
       const latest = events[0];
-      const dev = $("deviceSelect").value;
-      $("fwUnit").textContent = dev;
+      $("fwUnit").textContent = $("deviceSelect").value;
       if (!latest) {
         $("unitPill").className = "pill err"; $("unitPill").innerHTML = `<i class="dot"></i> ESP: NO DATA`;
         $("busPill").className = "pill err"; $("busPill").innerHTML = `<i class="dot"></i> BUS: NO REPLY`;
+        renderNetworkCard(null, true);
         renderCommAndIo(null); return;
       }
-
       const seenRaw = lastDeviceInfo?.last_seen_at || eventTime(latest);
       const espOffline = (Date.now() - Date.parse(seenRaw || 0)) / 1000 > OFFLINE_SEC;
-      $("unitPill").className = `pill ${espOffline ? "err" : "ok"}`;
-      $("unitPill").innerHTML = `<i class="dot"></i> ESP: ${espOffline ? "OFFLINE" : "ONLINE"}`;
-
+      $("unitPill").className = `pill ${espOffline ? "err" : "ok"}`; $("unitPill").innerHTML = `<i class="dot"></i> ESP: ${espOffline ? "OFFLINE" : "ONLINE"}`;
       const t = getEventTelemetry(latest);
       const evAgeSec = Math.max(0, (Date.now() - Date.parse(eventTime(latest) || 0)) / 1000);
       const busLinked = !espOffline && t.rs485Linked === true && evAgeSec <= BUS_STALE_SEC;
-      $("busPill").className = `pill ${busLinked ? "ok" : "err"}`;
-      $("busPill").innerHTML = `<i class="dot"></i> BUS: ${busLinked ? "LINKED" : "NO REPLY"}`;
-
+      $("busPill").className = `pill ${busLinked ? "ok" : "err"}`; $("busPill").innerHTML = `<i class="dot"></i> BUS: ${busLinked ? "LINKED" : "NO REPLY"}`;
       const latestFaultEv = events.find((ev) => ev.category === "FAULT" || Number(ev.fault_code || 0) > 0);
       const codeNum = Number(latest.fault_code || 0);
       const isFault = latest.category === "FAULT" || (/^fault$/i.test(t.liftMode) && codeNum > 0);
-
       $("ledFloor").textContent = String(t.floor).padStart(2, "0");
       $("liveState").textContent = !busLinked ? "No Reply" : (isFault ? "Fault" : (t.maintMode ? "Maintenance" : (latest.category || "Idle")));
       $("liveSub").textContent = latest.details || "-";
-      $("liveMode").textContent = `MODE: ${t.liftMode}`;
-      $("liveMode").className = `tag ${isFault ? "err" : (t.maintMode ? "off" : "ok")}`;
-      $("liveSpeed").textContent = `${t.speed.toFixed(3)} m/s`;
-      $("livePos").textContent = `${t.posM.toFixed(2)} m`;
-      $("liveTrans").textContent = latest.transition || "-";
-      $("liveTotal").textContent = String(events.length);
-
+      $("liveMode").textContent = `MODE: ${t.liftMode}`; $("liveMode").className = `tag ${isFault ? "err" : (t.maintMode ? "off" : "ok")}`;
+      $("liveSpeed").textContent = `${t.speed.toFixed(3)} m/s`; $("livePos").textContent = `${t.posM.toFixed(2)} m`;
+      $("liveTrans").textContent = latest.transition || "-"; $("liveTotal").textContent = String(events.length);
       if (t.batPct !== null) { const c = Math.max(0, Math.min(100, t.batPct)); $("batPct").textContent = `${c} %`; $("batBar").style.width = `${c}%`; }
       else { $("batPct").textContent = "-- %"; $("batBar").style.width = "0%"; }
       $("batSoh").textContent = t.batSoh !== null ? `SOH: ${t.batSoh}%` : "SOH: --%";
@@ -499,16 +1543,15 @@
       $("chgVolt").textContent = `${t.chgVolt.toFixed(1)} V (${t.chgStatusLbl})`;
       $("countsFr").textContent = `${events.filter((e) => e.category === "FAULT").length} / ${events.filter((e) => e.category === "RECOVERY").length}`;
       $("lastWa").textContent = latest.wa_status || "-";
-
       $("sigSafety").textContent = t.safetyOk ? "OK" : "FAULT"; $("sigSafety").className = `tag ${t.safetyOk ? "ok" : "err"}`;
       $("sigDoorLock").textContent = t.doorLockOk ? "OK" : "OPEN"; $("sigDoorLock").className = `tag ${t.doorLockOk ? "ok" : "err"}`;
       $("sigMaint").textContent = t.maintMode ? "ON" : "OFF"; $("sigMaint").className = `tag ${t.maintMode ? "err" : "off"}`;
       const chgUpper = String(t.chgStatusLbl || "IDLE").toUpperCase();
       $("sigCharger").textContent = chgUpper; $("sigCharger").className = `tag ${chgUpper === "CHARGING" || chgUpper === "NORMAL" ? "ok" : "off"}`;
-
       $("faultBanner").className = `fault-banner ${isFault ? "active" : ""}`;
       $("faultTitle").textContent = isFault ? `FAULT ${fmtCode(codeNum > 0 ? codeNum : latestFaultEv?.fault_code, codeNum > 0 ? latest.subcode : latestFaultEv?.subcode)}` : "NO FAULT (0)";
       $("faultDesc").textContent = latest.details || latestFaultEv?.details || "Sistem normal.";
+      renderNetworkCard(latest, espOffline);
       renderCommAndIo(latest);
     }
 
@@ -555,16 +1598,7 @@
       stepIndex = (followLatest && !playTimer) ? Math.max(0, replayList.length - 1) : Math.min(stepIndex, Math.max(0, replayList.length - 1));
       slider.value = stepIndex;
       renderReplay();
-
-      const faultRows = [];
-      rawEvents.forEach((ev, rawIdx) => {
-        if (ev.category === "FAULT" || ev.category === "RECOVERY") {
-          const replayIdx = Math.max(0, replayList.length - 1 - rawIdx);
-          faultRows.push(`<tr data-idx="${replayIdx}"><td>#${faultRows.length + 1}</td><td style="color:#b91c1c;font-weight:700">${esc(fmtCode(ev.fault_code, ev.subcode))}</td><td>${esc(fmtTime(ev))}</td><td>${esc(ev.details)}</td></tr>`);
-        }
-      });
-      $("faultHistoryBody").innerHTML = faultRows.join("") || `<tr><td colspan="4" class="sub">Belum ada riwayat fault.</td></tr>`;
-      bindRowJump($("faultHistoryBody"));
+      renderFaultHistoryPanel();
 
       const logRows = [];
       rawEvents.forEach((ev, rawIdx) => {
@@ -586,10 +1620,8 @@
       $("cabin").className = `cabin ${ev.category === "FAULT" ? "fault" : ""} ${ev.category === "RECOVERY" ? "open" : ""}`;
       $("cabinLbl").textContent = `L${String(t.floor).padStart(2, "0")}`;
       $("repFloor").textContent = `Lantai ${String(t.floor).padStart(2, "0")} / 06`;
-      $("repDir").textContent = ev.transition || "-";
-      $("repDoor").textContent = t.doorLockOk ? (ev.category === "RECOVERY" ? "Open" : "Closed") : "Unlocked";
-      $("repMode").textContent = t.liftMode;
-      $("repPos").textContent = `${t.speed.toFixed(3)} m/s | ${t.posM.toFixed(2)} m`;
+      $("repDir").textContent = ev.transition || "-"; $("repDoor").textContent = t.doorLockOk ? (ev.category === "RECOVERY" ? "Open" : "Closed") : "Unlocked";
+      $("repMode").textContent = t.liftMode; $("repPos").textContent = `${t.speed.toFixed(3)} m/s | ${t.posM.toFixed(2)} m`;
       const showCode = ev.category !== "INFO" || Number(ev.fault_code || 0) > 0;
       $("repCode").textContent = showCode ? fmtCode(ev.fault_code, ev.subcode) : "-";
       $("diffTitle").textContent = `${showCode ? fmtCode(ev.fault_code, ev.subcode) + " • " : ""}${ev.transition || "-"}`;
@@ -604,7 +1636,6 @@
         const data = await res.json().catch(() => ({}));
         if (res.status >= 500) { stopPoll(); throw new Error(data.error || `HTTP ${res.status}`); }
         if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
-
         const events = data.events || [];
         lastDeviceInfo = data.device || null;
         const topKey = events[0] ? `${events[0].id ?? ""}|${eventTime(events[0])}|${events[0].category}|${events[0].transition}` : "";
@@ -632,7 +1663,12 @@
     $("allDateBtn").addEventListener("click", () => { $("dateFilter").value = ""; applyReplayFilter(); });
     $("catSelect").addEventListener("change", applyReplayFilter);
     $("reloadBtn").addEventListener("click", () => { followLatest = true; fetchEvents(); });
-    $("deviceSelect").addEventListener("change", () => { followLatest = true; lastTopEventKey = ""; fetchEvents(); });
+    $("deviceSelect").addEventListener("change", () => {
+      followLatest = true; lastTopEventKey = ""; isPollingAllSlots = false;
+      Object.keys(snapshotPollTimers).forEach(stopSnapshotPoll);
+      fetchEvents(); fetchLease(); renderFaultHistoryPanel();
+      if (ADDRESS_CATALOG[activeTab]) triggerLazyPoll(activeTab, false);
+    });
     $("connectBtn").addEventListener("click", () => { if (polling) stopPoll(); else { followLatest = true; fetchEvents(); startPoll(); } });
     $("settingsBtn").addEventListener("click", () => { $("settingsModal").classList.add("open"); loadDevices(); loadContacts(); });
     $("closeModalBtn").addEventListener("click", () => $("settingsModal").classList.remove("open"));
@@ -646,7 +1682,6 @@
       $("devicesBody").innerHTML = list.map((d) => `<tr><td>${esc(d.device_id)}</td><td>${esc(d.label || "-")}</td><td>${d.active ? "Ya" : "Tidak"}</td><td>${esc(d.last_seen_at ? new Date(d.last_seen_at).toLocaleString("id-ID", { timeZone: "Asia/Jakarta" }) : "-")}</td></tr>`).join("");
       fetchDeviceOptions();
     }
-
     $("loadDevicesBtn").addEventListener("click", loadDevices);
 
     $("deviceForm").addEventListener("submit", async (e) => {
@@ -659,16 +1694,11 @@
       if (res.status === 401) return lockApp("Sesi berakhir.");
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) { $("adminMsg").textContent = data.error || "Gagal menyimpan device."; return; }
-      $("generatedKeyVal").textContent = data.device_key || "-";
-      $("generatedKeyBox").classList.add("open");
-      $("cDevice").value = data.device?.device_id || $("dId").value.trim();
-      $("adminMsg").textContent = "Device & key tersimpan.";
-      loadDevices();
+      $("generatedKeyVal").textContent = data.device_key || "-"; $("generatedKeyBox").classList.add("open");
+      $("cDevice").value = data.device?.device_id || $("dId").value.trim(); $("adminMsg").textContent = "Device & key tersimpan."; loadDevices();
     });
 
-    $("copyKeyBtn").addEventListener("click", async () => {
-      try { await navigator.clipboard.writeText($("generatedKeyVal").textContent); $("adminMsg").textContent = "Device key disalin."; } catch {}
-    });
+    $("copyKeyBtn").addEventListener("click", async () => { try { await navigator.clipboard.writeText($("generatedKeyVal").textContent); $("adminMsg").textContent = "Device key disalin."; } catch {} });
 
     async function loadContacts() {
       $("adminMsg").textContent = "Memuat kontak...";
@@ -676,8 +1706,7 @@
       if (res.status === 401) return lockApp("Sesi berakhir.");
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) { $("adminMsg").textContent = data.error || "Gagal memuat kontak."; return; }
-      const tbody = $("contactsBody");
-      tbody.innerHTML = "";
+      const tbody = $("contactsBody"); tbody.innerHTML = "";
       (data.contacts || []).forEach((c) => {
         const tr = document.createElement("tr");
         tr.innerHTML = `<td>${esc(c.device_id)}</td><td>${esc(c.chat_id)}</td><td>${c.enabled ? "Ya" : "Tidak"}</td><td>${c.notify_fault ? "Ya" : "Tidak"}</td><td>${c.notify_recovery ? "Ya" : "Tidak"}</td><td>${esc(c.cooldown_sec)}s</td>`;
@@ -690,7 +1719,6 @@
       });
       $("adminMsg").textContent = "Kontak dimuat.";
     }
-
     $("loadContactsBtn").addEventListener("click", loadContacts);
 
     $("contactForm").addEventListener("submit", async (e) => {
